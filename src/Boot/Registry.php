@@ -25,8 +25,8 @@ namespace CitOmni\DemoProvider\Boot;
  *
  * Rules:
  * - Constants only: No IO, no runtime branching and no environment reads.
- * - Ship a baseline for every cfg path the package reads, with a comment on what each key
- *   controls and its unit.
+ * - Ship a baseline for every cfg path of its own that the package reads, with a comment on
+ *   what each key controls and its unit.
  * - Ship defaults that are safe in every app. A page without a login stays off until the
  *   host app enables it.
  * - Keep names recognizable as the package's own: cfg under demo_provider, commands under
@@ -119,7 +119,7 @@ class Registry {
 	];
 
 
-	// Cfg baseline for CLI. Not used: the commands read only keys that CFG_COMMON ships.
+	// Cfg baseline for CLI. Not used: the package reads no cfg path of its own in CLI only.
 	// public const array CFG_CLI = [];
 
 

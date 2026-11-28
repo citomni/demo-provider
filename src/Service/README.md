@@ -25,7 +25,7 @@ A Service is one small, reusable, App-aware capability that lives as a lazy sing
 ## Options and cfg
 
 - Options (`$this->options`) are construction-time wiring from the service map entry.
-- Cfg is runtime policy, with a baseline in the Registry for every key the Service reads. Cfg rules: `src/README.md`.
+- Cfg is runtime policy, with a baseline in the Registry for every key that the Service reads in the package's own part of the cfg tree. Cfg rules: `src/README.md`.
 
 ## Rules
 

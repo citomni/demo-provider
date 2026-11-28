@@ -17,8 +17,8 @@
 |---|---|---|
 | `MAP_COMMON` | Services for HTTP and CLI | The default home of a package Service. |
 | `MAP_HTTP`, `MAP_CLI` | Services for one mode | Only for Services that depend on that runtime. Within one provider, they win over `MAP_COMMON` for the same id. |
-| `CFG_COMMON` | Cfg baselines for both modes | Every cfg path the package reads in both modes, including intermediate nodes. |
-| `CFG_HTTP`, `CFG_CLI` | Mode-specific cfg | Paths that only one mode reads, and contributions to the cfg of a mode package, such as `view` of citomni/http. Merged after `CFG_COMMON` of the same provider. |
+| `CFG_COMMON` | Cfg baselines for both modes | Every cfg path of its own that the package reads in both modes, including intermediate nodes. |
+| `CFG_HTTP`, `CFG_CLI` | Mode-specific cfg | Paths of its own that only one mode reads, and contributions to the cfg of a mode package, such as `view` of citomni/http. Merged after `CFG_COMMON` of the same provider. |
 | `ROUTES_HTTP` | HTTP routes | Shape: `src/Controller/README.md`. |
 | `COMMANDS_CLI` | CLI commands | Shape: `src/Command/README.md`. |
 
@@ -50,7 +50,7 @@ A dynamic variable costs its source call on every page it covers. Keep the sourc
 [`Registry.php`](Registry.php) of the site notices feature:
 
 - `MAP_COMMON` registers the `notices` service, which both modes may use. `MAP_HTTP` and `MAP_CLI` are commented out: no service depends on one mode.
-- `CFG_COMMON` holds the two limits that both modes read. `CFG_HTTP` holds the switch of the management pages, off by default, the template layer and the `$site_notices` variable for every page. `CFG_CLI` is commented out: the commands read only keys of `CFG_COMMON`.
+- `CFG_COMMON` holds the two limits that both modes read. `CFG_HTTP` holds the switch of the management pages, off by default, the template layer and the `$site_notices` variable for every page. `CFG_CLI` is commented out: the package reads no cfg path of its own in CLI only.
 - `ROUTES_HTTP` routes the public JSON endpoint, the management page with its template, and the two form actions, one of them a placeholder route under `'regex'`.
 - `COMMANDS_CLI` registers three commands under the `notice:` prefix.
 
@@ -78,8 +78,8 @@ namespace Vendor\Package\Boot;
  *
  * Rules:
  * - Constants only: No IO, no runtime branching and no environment reads.
- * - Ship a baseline for every cfg path the package reads, with a comment on what each key
- *   controls and its unit.
+ * - Ship a baseline for every cfg path of its own that the package reads, with a comment on
+ *   what each key controls and its unit.
  */
 class Registry {
 
