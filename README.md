@@ -149,12 +149,13 @@ Any cfg key of the baseline in `src/Boot/Registry.php`, such as `demo_provider.n
 
 ## Develop the package
 
-Install the dependencies in the package root and run the suites. The database suite connects as `root` to `127.0.0.1:3306` over TCP with the password in `CITOMNI_TEST_PASSWORD`, and creates and drops its own database, so use a local development server. [`tests/README.md`](tests/README.md) has the rules.
+Run the suites in the package root; the package has no `vendor/`. The database suite loads citomni/infrastructure from the directory in `CITOMNI_TEST_VENDOR`, such as an app's `vendor/`, and is skipped without it. It connects as `root` to `127.0.0.1:3306` over TCP with the password in `CITOMNI_TEST_PASSWORD`, and creates and drops its own database, so use a local development server. [`tests/README.md`](tests/README.md) has the rules.
 
 ```bash
-composer install
-composer test
+php tests/run.php
 ```
+
+In an app that installs the package, `php tests/run.php citomni/demo-provider` runs the suites with the app's packages and sets the variable itself.
 
 To try a change in an app before it is released, point the app at the working copy with a Composer path repository, such as `"repositories": [{"type": "path", "url": "../demo-provider"}]`, and require the branch: `composer require "citomni/demo-provider:dev-main"`.
 

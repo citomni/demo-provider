@@ -23,8 +23,8 @@ use CitOmni\DemoProvider\Tests\Support\CheckFailed;
  *
  * Notes:
  * - Shared by the suites and their worker processes.
- * - Only code that uses the real Db service needs vendor/, so "composer install"
- *   must have run before a database suite.
+ * - citomni/infrastructure loads from the directory in CITOMNI_TEST_VENDOR. A suite that
+ *   uses it, such as through the real Db service, starts with skipWithout().
  * - Code under test that needs a kernel feature the doubles lack fails loudly.
  *   Extend the double, never the code under test.
  */
@@ -36,12 +36,20 @@ use CitOmni\DemoProvider\Tests\Support\CheckFailed;
 // is in place.
 
 \spl_autoload_register(static function (string $class): void {
-	// Longest prefix first: CitOmni\DemoProvider\Tests\ is also under CitOmni\DemoProvider\.
-	static $roots = [
-		'CitOmni\\DemoProvider\\Tests\\' => __DIR__ . '/',
-		'CitOmni\\DemoProvider\\'        => __DIR__ . '/../src/',
-		'CitOmni\\Infrastructure\\'      => __DIR__ . '/../vendor/citomni/infrastructure/src/',
-	];
+	static $roots = null;
+	if ($roots === null) {
+		// Longest prefix first: CitOmni\DemoProvider\Tests\ is also under CitOmni\DemoProvider\.
+		$roots = [
+			'CitOmni\\DemoProvider\\Tests\\' => __DIR__ . '/',
+			'CitOmni\\DemoProvider\\'        => __DIR__ . '/../src/',
+		];
+
+		// Other packages load only from CITOMNI_TEST_VENDOR, which holds them as <vendor>/<name>.
+		$vendor = (string)\getenv('CITOMNI_TEST_VENDOR');
+		if ($vendor !== '') {
+			$roots['CitOmni\\Infrastructure\\'] = $vendor . '/citomni/infrastructure/src/';
+		}
+	}
 
 	foreach ($roots as $prefix => $dir) {
 		if (\str_starts_with($class, $prefix)) {
@@ -136,6 +144,47 @@ function done(): never {
 
 	\fwrite(\STDOUT, "{$passed} passed, {$failed} failed" . ($skipped > 0 ? ", {$skipped} skipped" : '') . "\n");
 	exit($failed === 0 ? 0 : 1);
+}
+
+
+/**
+ * End the suite as skipped unless every package it loads is in CITOMNI_TEST_VENDOR.
+ *
+ * A package that is missing where the suite runs is no fault, so the suite reports one skip
+ * instead of failing every case. A suite calls this right after it requires this file, before
+ * its first case and before it connects to anything.
+ *
+ * Behavior:
+ * - Returns when CITOMNI_TEST_VENDOR holds every package as <vendor>/<name>.
+ * - Otherwise reports one SKIP that names the missing packages and says why, prints the
+ *   totals and exits 0.
+ *
+ * @param  string  ...$names  Composer names, such as citomni/infrastructure.
+ * @return void
+ */
+function skipWithout(string ...$names): void {
+	// getenv() returns false when the variable is unset; the cast makes that ''.
+	$vendor = (string)\getenv('CITOMNI_TEST_VENDOR');
+
+	$missing = [];
+	foreach ($names as $name) {
+		if ($vendor === '' || !\is_file($vendor . '/' . $name . '/composer.json')) {
+			$missing[] = $name;
+		}
+	}
+
+	if ($missing === []) {
+		return;
+	}
+
+	$reason = $vendor === ''
+		? "set CITOMNI_TEST_VENDOR to a directory that holds the packages as <vendor>/<name>, such as an app's vendor/."
+		: 'not found in ' . $vendor . '.';
+
+	// The main script is the suite, so the name matches the runner's "== <suite>/<script>" heading.
+	$script = \get_included_files()[0];
+	skip(\basename(\dirname($script)) . '/' . \basename($script), 'Needs ' . \implode(', ', $missing) . '; ' . $reason);
+	done();
 }
 
 

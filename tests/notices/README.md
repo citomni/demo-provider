@@ -5,7 +5,7 @@ Checks for the site notices feature: `\CitOmni\DemoProvider\Support\LocalTime`, 
 | Entry point | Needs |
 |---|---|
 | `run.php` | Nothing: isolated checks with an app double that has no services. |
-| `database.php` | A MySQL/MariaDB server, and `vendor/` from `composer install` in the package root for the real Db service of citomni/infrastructure. |
+| `database.php` | A MySQL/MariaDB server, and citomni/infrastructure in `CITOMNI_TEST_VENDOR` for the real Db service, as [`tests/README.md`](../README.md#other-packages) describes. Without it, the suite is skipped. |
 
 The Controllers, the Commands, the templates and the Registry are not covered: they run only inside an app.
 
@@ -22,6 +22,8 @@ Expected results, in that order:
 15 passed, 0 failed
 10 passed, 0 failed
 ```
+
+Without citomni/infrastructure in `CITOMNI_TEST_VENDOR`, `database.php` prints one `SKIP` line and ends with `0 passed, 0 failed, 1 skipped`.
 
 `PASS` lines go to stdout, `FAIL` lines to stderr. The last line holds the totals, and the exit code is 1 when a check fails.
 

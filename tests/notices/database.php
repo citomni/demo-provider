@@ -37,7 +37,7 @@ use CitOmni\DemoProvider\Tests\Support\TestDatabase;
  *
  * Notes:
  * - Needs the test database server; see TestDatabase for the connection and the password.
- * - Needs vendor/ from "composer install" for the Db service.
+ * - Needs citomni/infrastructure for the Db service, and is skipped without it.
  * - Sets PHP's timezone to the cfg timezone, as an app does at boot. It assumes that the Db
  *   service derives the session time zone from it, so NOW() in SQL and the times of the
  *   cases agree.
@@ -54,6 +54,8 @@ if (\PHP_SAPI !== 'cli') {
 });
 
 require \dirname(__DIR__) . '/bootstrap.php';
+
+skipWithout('citomni/infrastructure');
 
 
 /** Timezone of the cases, set as PHP's timezone and as cfg locale.timezone. */

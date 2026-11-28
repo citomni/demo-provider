@@ -138,16 +138,16 @@ class TestDatabase {
 	 *   server and the run's database on top, as an app's cfg overrides it.
 	 *
 	 * Notes:
-	 * - Loads the Db service from vendor/, so "composer install" must have run.
+	 * - Loads the Db service from citomni/infrastructure in CITOMNI_TEST_VENDOR.
 	 *
 	 * @param  string  $database  Name returned by create().
 	 * @param  array<string,mixed>  $cfg  Further cfg nodes that the code under test reads.
 	 * @return App
-	 * @throws \RuntimeException  When citomni/infrastructure is missing from vendor/.
+	 * @throws \RuntimeException  When citomni/infrastructure was not found.
 	 */
 	public static function app(string $database, array $cfg = []): App {
 		if (!\class_exists(Db::class)) {
-			throw new \RuntimeException('citomni/infrastructure was not found in vendor/. Run "composer install" in the package root first.');
+			throw new \RuntimeException("citomni/infrastructure was not found. A suite that uses TestDatabase starts with skipWithout('citomni/infrastructure').");
 		}
 
 		// Reading Registry::CFG_COMMON evaluates every path in it, and a baseline may build
