@@ -28,7 +28,7 @@ A Controller in the admin section, in a package that requires citomni/admin. `RE
 ## Templates
 
 - Admin pages of the package extend `admin/admin_layout.html@citomni/admin`, so they share the admin frame of every app. They fill its blocks `meta_title`, `page_css`, `page_content` and `page_scripts`; `admin/basic-admin-page-template.html@citomni/admin` is the starting point.
-- Before writing form or list markup, look for a partial in `templates/admin/form/` and `templates/admin/list/` of citomni/admin.
+- Forms use the shared form partials of citomni/admin: `{% include "partials/form_styles.html@citomni/admin" %}` in `page_css` and `{% include "partials/form_script.html@citomni/admin" %}` in `page_scripts`, with the page content inside an element of the class `admin-form`. The header comments of the two partials document their classes and data attributes. A list page renders `admin/admin-list-clientside.html@citomni/admin` as the route's template; its comment lists the variables it reads.
 - `AdminBaseController` has no render helper. An action that renders an admin page pulls the flash messages once and passes them under the names that the layout displays:
 
 ```php
