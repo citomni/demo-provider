@@ -43,6 +43,8 @@ $this->app->tplEngine->render($this->routeConfig['template_file'] . '@' . $this-
 ]);
 ```
 
+- A page below a list, such as an edit page, may pass its trail as `admin_breadcrumbs`, which the layout shows above the flash messages: A list of crumbs with `label` and `path`, where `path` goes through `$url()` and `null` marks the current page. Without it, the page shows no trail.
+
 ## Pattern
 
 Placeholder names; replace them with the real ones.
