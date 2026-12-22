@@ -5,7 +5,14 @@ Database schema files of the package for MySQL and MariaDB. The package's Reposi
 ## Layout
 
 - `sql/<package>.sql`: the complete schema, executable on an empty database and named after the package: the vendor, an underscore and the package name, like `citomni_demo-provider.sql`. A fresh install imports only this file.
-- `sql/migrations/YYYYMMDD_NN_<name>.sql`: one migration per change to a released schema, applied in name order by apps that installed an earlier release. When a migration is added, the complete schema file is updated to match. A package without a release that changed its schema has no migrations folder.
+- `sql/migrations/YYYYMMDD_NN_<name>.sql`: one migration per change to the schema of an existing database, applied in name order by the apps that have the package's tables.
+
+## Changing a schema
+
+- SQL for an existing database is always a migration file, also before the first release, because the development database and the apps that use the package have the tables already. The migration, the complete schema file with the same change and the code that needs it are one commit and one patch. SQL is never delivered beside the patch, as a loose file or as text. Only the first version of a schema has no migration.
+- The complete schema file is a dump of the development database. Write a change to it in the form of the dump, so that the next dump gives the same text.
+- The comment at the top of a migration says which databases need it, what it requires of the stored rows, which values it changes or loses, and how it relates to the deployment of the code: before it, after it or in any order, and with requests and workers paused when that is needed.
+- Never edit a committed migration, because a database may have run it; a mistake gets a migration of its own. The file stays as long as a database may lack it.
 
 ## Rules
 
