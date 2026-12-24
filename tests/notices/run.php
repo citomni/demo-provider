@@ -36,6 +36,9 @@ use CitOmni\DemoProvider\Tests\Support\Kernel\App;
  *
  * Usage:
  *   php tests/notices/run.php
+ *
+ * Notes:
+ * - Needs citomni/kernel for the cfg and the base classes, and is skipped without it.
  */
 
 if (\PHP_SAPI !== 'cli') {
@@ -47,6 +50,8 @@ if (\PHP_SAPI !== 'cli') {
 });
 
 require \dirname(__DIR__) . '/bootstrap.php';
+
+skipWithout('citomni/kernel');
 
 
 /** Timezone of the cases; it has a daylight saving change, which LocalTime must handle. */

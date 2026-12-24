@@ -23,17 +23,16 @@ use CitOmni\DemoProvider\Tests\Support\CheckFailed;
  *
  * Notes:
  * - Shared by the suites and their worker processes.
- * - citomni/infrastructure loads from the directory in CITOMNI_TEST_VENDOR. A suite that
- *   uses it, such as through the real Db service, starts with skipWithout().
- * - Code under test that needs a kernel feature the doubles lack fails loudly.
- *   Extend the double, never the code under test.
+ * - citomni/kernel and citomni/infrastructure load from the directory in CITOMNI_TEST_VENDOR. A
+ *   suite whose cases use them starts with skipWithout().
+ * - App is the only kernel class with a double. Code under test that needs a member of App
+ *   that the double lacks fails loudly. Extend the double, never the code under test.
  */
 
 
 // -- 1. Autoloader -----------------------------------------------
-// Composer's autoloader is never loaded: The suites replace citomni/kernel with the doubles
-// in tests/Support/Kernel/, and Composer could load a real kernel class before its double
-// is in place.
+// Composer's autoloader is never loaded: A package has no vendor/ to load it from, and it
+// could load the kernel's App before the double is in place.
 
 \spl_autoload_register(static function (string $class): void {
 	static $roots = null;
@@ -47,7 +46,10 @@ use CitOmni\DemoProvider\Tests\Support\CheckFailed;
 		// Other packages load only from CITOMNI_TEST_VENDOR, which holds them as <vendor>/<name>.
 		$vendor = (string)\getenv('CITOMNI_TEST_VENDOR');
 		if ($vendor !== '') {
-			$roots['CitOmni\\Infrastructure\\'] = $vendor . '/citomni/infrastructure/src/';
+			$roots += [
+				'CitOmni\\Kernel\\'         => $vendor . '/citomni/kernel/src/',
+				'CitOmni\\Infrastructure\\' => $vendor . '/citomni/infrastructure/src/',
+			];
 		}
 	}
 
@@ -63,15 +65,11 @@ use CitOmni\DemoProvider\Tests\Support\CheckFailed;
 });
 
 
-// -- 2. Kernel doubles -------------------------------------------
-// Code under test, and any instanceof check on a kernel class, must see the doubles under
-// the citomni/kernel class names.
+// -- 2. App double -----------------------------------------------
+// Under the kernel's own class name, so the real base classes and any instanceof check on
+// App accept it. The alias must exist before anything loads the kernel's App.
 
 \class_alias(Support\Kernel\App::class, 'CitOmni\\Kernel\\App');
-\class_alias(Support\Kernel\Cfg::class, 'CitOmni\\Kernel\\Cfg');
-\class_alias(Support\Kernel\BaseService::class, 'CitOmni\\Kernel\\Service\\BaseService');
-\class_alias(Support\Kernel\BaseRepository::class, 'CitOmni\\Kernel\\Repository\\BaseRepository');
-\class_alias(Support\Kernel\BaseOperation::class, 'CitOmni\\Kernel\\Operation\\BaseOperation');
 
 
 // -- 3. Case runner ----------------------------------------------
@@ -117,10 +115,10 @@ function test(string $name, \Closure $case): void {
 
 
 /**
- * Report an optional check that did not run.
+ * Report a check that did not run.
  *
  * @param  string  $name  Case name.
- * @param  string  $reason  Why it did not run, with what enables it.
+ * @param  string  $reason  Why it did not run, with what enables it when anything does.
  * @return void
  */
 function skip(string $name, string $reason): void {

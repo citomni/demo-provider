@@ -1,11 +1,13 @@
 # Notices suite
 
-Checks for the site notices feature: `\CitOmni\DemoProvider\Support\LocalTime`, `\CitOmni\DemoProvider\Policy\SchedulingPolicy`, `\CitOmni\DemoProvider\Service\Notices`, `\CitOmni\DemoProvider\Repository\NoticeRepository` and `\CitOmni\DemoProvider\Operation\ScheduleNotice`. The real classes run on the kernel doubles in `tests/Support/Kernel/`, without Composer. The suite has two entry points, which `tests/run.php` runs as separate executions.
+Checks for the site notices feature: `\CitOmni\DemoProvider\Support\LocalTime`, `\CitOmni\DemoProvider\Policy\SchedulingPolicy`, `\CitOmni\DemoProvider\Service\Notices`, `\CitOmni\DemoProvider\Repository\NoticeRepository` and `\CitOmni\DemoProvider\Operation\ScheduleNotice`. They run on the real classes of citomni/kernel, with a double only for `App`, and without Composer's autoloader. The suite has two entry points, which `tests/run.php` runs as separate executions.
 
 | Entry point | Needs |
 |---|---|
-| `run.php` | Nothing: isolated checks with an app double that has no services. |
-| `database.php` | A MySQL/MariaDB server, and citomni/infrastructure in `CITOMNI_TEST_VENDOR` for the real Db service, as [`tests/README.md`](../README.md#other-packages) describes. Without it, the suite is skipped. |
+| `run.php` | citomni/kernel. The checks are isolated, with an app double that has no services. |
+| `database.php` | citomni/kernel, citomni/infrastructure for the real Db service, and a MySQL/MariaDB server. |
+
+The packages load from the directory in `CITOMNI_TEST_VENDOR`, as [`tests/README.md`](../README.md#other-packages) describes.
 
 The Controllers, the Commands, the templates and the Registry are not covered: they run only inside an app.
 
@@ -23,7 +25,7 @@ Expected results, in that order:
 10 passed, 0 failed
 ```
 
-Without citomni/infrastructure in `CITOMNI_TEST_VENDOR`, `database.php` prints one `SKIP` line and ends with `0 passed, 0 failed, 1 skipped`.
+An entry point whose packages are not in `CITOMNI_TEST_VENDOR` prints one `SKIP` line and ends with `0 passed, 0 failed, 1 skipped`.
 
 `PASS` lines go to stdout, `FAIL` lines to stderr. The last line holds the totals, and the exit code is 1 when a check fails.
 

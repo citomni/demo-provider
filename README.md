@@ -149,7 +149,7 @@ Any cfg key of the baseline in `src/Boot/Registry.php`, such as `demo_provider.n
 
 ## Develop the package
 
-Run the suites in the package root; the package has no `vendor/`. The database suite loads citomni/infrastructure from the directory in `CITOMNI_TEST_VENDOR`, such as an app's `vendor/`, and is skipped without it. It connects as `root` to `127.0.0.1:3306` over TCP with the password in `CITOMNI_TEST_PASSWORD`, and creates and drops its own database, so use a local development server. [`tests/README.md`](tests/README.md) has the rules.
+Run the suites in the package root; the package has no `vendor/`. They load citomni/kernel, and the database suite also citomni/infrastructure, from the directory in `CITOMNI_TEST_VENDOR`, such as an app's `vendor/`, and are skipped without it. The database suite connects as `root` to `127.0.0.1:3306` over TCP with the password in `CITOMNI_TEST_PASSWORD`, and creates and drops its own database, so use a local development server. [`tests/README.md`](tests/README.md) has the rules.
 
 ```bash
 php tests/run.php

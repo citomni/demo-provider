@@ -15,11 +15,14 @@ declare(strict_types=1);
 
 namespace CitOmni\DemoProvider\Tests\Support\Kernel;
 
+use CitOmni\Kernel\Cfg;
+
 /**
  * App: Test double for CitOmni\Kernel\App with the cfg and the services that a case registers.
  *
  * Lets a suite run code under test without booting an app: No config files, no providers and
- * no service map.
+ * no service map. The kernel's own App needs a config directory and the Registry of a mode
+ * package, and takes services only as definitions.
  *
  * Rules:
  * - Hold only what the case declares, so code under test reads exactly the cfg keys and
