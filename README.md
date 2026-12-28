@@ -48,8 +48,7 @@ A provider package is installed with Composer and enabled in an app's `config/pr
 
 ### Precedence
 
-- The guides are binding for new code.
-- When you change an existing file, keep that file's style unless the task is to align it.
+- The guides are binding for all code you write or change, also in an existing file. [New code and existing code](src/README.md#new-code-and-existing-code) says how much of an existing file a change aligns.
 - When a guide and the framework source disagree, the source shows what happens today. Report the conflict so one of them gets fixed.
 
 ## For AI assistants
@@ -57,7 +56,7 @@ A provider package is installed with Composer and enabled in an app's `config/pr
 Give the assistant read access to this repository and add this to its instructions:
 
 ```text
-Before writing or changing a file in a CitOmni provider package, read the README.md guides for its path in citomni/demo-provider, from the top folder down to the file's folder, in one batch (for src/Service/Mailer.php: src/README.md and src/Service/README.md). The Registry: src/Boot/README.md. composer.json: the Package metadata section of README.md. A missing README adds no rules. When a guide links example files, read them too. The guides are binding for new code. Never assume an existing contract, such as an API, a service, a cfg key, a route, a table or the template syntax: read it from its source, and stop and ask when it cannot be read. When changing an existing file, keep its style. Report a conflict between a guide and the source instead of silently picking one. Code in an app follows citomni/demo-app instead.
+Before writing or changing a file in a CitOmni provider package, read the README.md guides for its path in citomni/demo-provider, from the top folder down to the file's folder, in one batch (for src/Service/Mailer.php: src/README.md and src/Service/README.md). The Registry: src/Boot/README.md. composer.json: the Package metadata section of README.md. A missing README adds no rules. When a guide links example files, read them too. The guides are binding for all code you write or change, also in an existing file. Never assume an existing contract, such as an API, a service, a cfg key, a route, a table or the template syntax: read it from its source, and stop and ask when it cannot be read. Never continue a style that deviates from the guides because the file already has it: align the whole method, constant or block that you change, and the rest of the file too, unless that would drown the change. Before delivery, check every changed file against its guides again, and say what still deviates. Report a conflict between a guide and the source instead of silently picking one. Code in an app follows citomni/demo-app instead.
 ```
 
 ## The site notices feature

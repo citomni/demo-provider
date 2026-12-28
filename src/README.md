@@ -180,6 +180,10 @@ Section dividers mark structure, not length: groups of members with different ro
 
 ## New code and existing code
 
-New files follow these guides. When you change an existing file, keep its established style unless the task is to align it. If a guide and the target code disagree in a way that matters, say so instead of silently picking one.
+These guides apply to new files and to every change in an existing file. Never continue a style that deviates from them because the file already has it.
+
+- Align the whole method, constant or block that you change.
+- Align the rest of the file too, unless that would drown the change. Then leave the rest to a change of its own, and say what still deviates.
+- Aligning changes no behavior and no public contract. Where following a guide would, say so instead of silently picking one.
 
 New code designs its own contract where the task leaves it open and the task's intent decides it: class, method and constant names, signatures, return shapes, result constants, service ids, and the package's own cfg keys, options, routes, commands, language keys, tables and columns. Every contract that already exists, such as a framework or package API, a service, a cfg key, a route, a table or the template syntax, is read from its source and never assumed. Stop and ask only when the intent itself is unclear or an existing contract cannot be read.

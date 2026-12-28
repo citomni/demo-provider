@@ -29,7 +29,7 @@ A Repository is the persistence boundary. It owns the SQL and datastore IO for o
 ## Changing an existing Repository
 
 - Keep public method names, signatures, return shapes and exception behavior unless the task changes them.
-- Change only what the task needs, in the file's existing style.
+- Change only what the task needs, and align what you change as [New code and existing code](../README.md#new-code-and-existing-code) says.
 
 ## Example
 
