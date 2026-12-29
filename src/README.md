@@ -75,7 +75,10 @@ use CitOmni\Kernel\Service\BaseService;
 - A method signature stays on one line until it has 11 or more parameters.
 - Call global functions and constants fully qualified: `\trim()`, `\count()`, `\PHP_EOL`. CitOmni code is written this way throughout; it skips the runtime namespace fallback.
 - Explicit and deterministic: no discovery, no reflection-driven wiring, no magic. No abstraction, IO or allocation that the task does not need.
-- Classes are not final, so an app or another package can extend them. `final` is an exception that needs a concrete argument: extension would break security, an invariant or another explicit design requirement. When a final method is enough, the class stays open, like `MemberBaseController` in citomni/authenticate, whose final `init()` keeps a subclass from skipping the login check. Accepted exceptions are the concrete admin and member Controllers (see their variants) and every class in citomni/kernel except its abstract Base classes, which are the extension points of the kernel.
+- Classes are extensible by default, admin and member Controllers included, so an app or another package can extend them. `final`, on a class or a method, is an exception that needs a concrete reason: an invariant of the class, or another explicit design requirement, that a subclass could otherwise break. It closes no more than that reason asks for. When a final method is enough, the class stays open, like `MemberBaseController` in citomni/authenticate, where only the final `init()` sets the identity that the rest of the class relies on.
+- The area a class belongs to, such as the admin section, is no reason for `final` by itself, and neither is what a developer could deliberately do in a subclass. `final` binds only whoever writes code, never a request, so it is no protection against untrusted input.
+- The PHPDoc states that invariant or requirement, and an inline comment at the declaration says why `final` is needed to keep it.
+- Every class in citomni/kernel is final except its abstract Base classes, which are the extension points of the kernel.
 
 ## PHPDoc and comments
 

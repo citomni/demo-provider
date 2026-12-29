@@ -4,7 +4,7 @@ A Controller in the authenticated member section, in a package that requires cit
 
 ## Contract
 
-- `final class XController extends \CitOmni\Authenticate\Controller\MemberBaseController` (citomni/authenticate), not `BaseController`. Concrete member Controllers are final, as in the base class's usage example.
+- `class XController extends \CitOmni\Authenticate\Controller\MemberBaseController` (citomni/authenticate), not `BaseController`.
 - Extend it only when every action of the Controller requires a signed-in member. A Controller that mixes public and member-only actions keeps explicit guards per action instead.
 - Declare no `init()`: `MemberBaseController::init()` is final. It resolves the identity through `auth`, remembers the intended URL for an unauthenticated GET, redirects to the login path, assigns `$this->identity` and sends the member response headers. Its source is authoritative for the current behavior.
 - The package requires citomni/authenticate in `composer.json`, and the app lists its Registry in `config/providers.php`.
@@ -52,7 +52,7 @@ use Vendor\Package\Repository\NoteRepository;
  * Rules:
  * - Read and change only notes that the signed-in member owns.
  */
-final class MemberNoteController extends MemberBaseController {
+class MemberNoteController extends MemberBaseController {
 
 	/** Path that every action redirects to; it must equal the list page's route path. */
 	private const LIST_PATH = '/member/notes.html';
