@@ -18,4 +18,4 @@ A Policy holds App-aware rules: whether something is allowed, required, valid or
 
 [`SchedulingPolicy.php`](SchedulingPolicy.php) returns the reasons a notice cannot be scheduled: the text length against the column size, the start against cfg `demo_provider.notices.max_lead_days`, and the end against the start and the current time. `ScheduleNotice` refuses on any reason, and the management page shows each one at its form field, so the rules live in one place. An invalid cfg value throws `NoticeConfigException`.
 
-Tests: [`tests/notices/run.php`](../../tests/notices/run.php), isolated with an app double that carries only the cfg the Policy reads.
+Tests: [`tests/notices/run.php`](../../tests/notices/run.php), isolated, on an app without a database whose cfg the cases choose.

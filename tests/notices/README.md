@@ -1,15 +1,15 @@
 # Notices suite
 
-Checks for the site notices feature: `\CitOmni\DemoProvider\Support\LocalTime`, `\CitOmni\DemoProvider\Policy\SchedulingPolicy`, `\CitOmni\DemoProvider\Service\Notices`, `\CitOmni\DemoProvider\Repository\NoticeRepository` and `\CitOmni\DemoProvider\Operation\ScheduleNotice`. They run on the real classes of citomni/kernel, with a double only for `App`, and without Composer's autoloader. The suite has two entry points, which `tests/run.php` runs as separate executions.
+Checks for the site notices feature: `\CitOmni\DemoProvider\Support\LocalTime`, `\CitOmni\DemoProvider\Policy\SchedulingPolicy`, `\CitOmni\DemoProvider\Service\Notices`, `\CitOmni\DemoProvider\Repository\NoticeRepository` and `\CitOmni\DemoProvider\Operation\ScheduleNotice`. They run on the real `App`, which [`TestApp`](https://github.com/citomni/testing#testapp) makes with the Registry of this package, and without Composer's autoloader. The suite has two entry points, which `tests/run.php` runs as separate executions.
 
 | Entry point | Needs |
 |---|---|
-| `run.php` | citomni/kernel. The checks are isolated, with an app double that has no services. |
-| `database.php` | citomni/kernel, citomni/infrastructure for the real Db service, and a MySQL/MariaDB server. |
+| `run.php` | citomni/http and citomni/kernel. The checks are isolated: The app has no `db` service. |
+| `database.php` | The same, citomni/infrastructure for the real Db service, and a MySQL/MariaDB server. |
 
-The packages load from the directory in `CITOMNI_TEST_VENDOR`, as [`tests/README.md`](../README.md#other-packages) describes.
+Both also need citomni/testing. The packages load from the directory in `CITOMNI_TEST_VENDOR`, as [`tests/README.md`](../README.md#other-packages) describes.
 
-The Controllers, the Commands, the templates and the Registry are not covered: they run only inside an app.
+The Controllers, the Commands and the templates are not covered here, and of the Registry only its entry for the notices service. The [notice management suite](../notice-management/README.md) sends requests to a Controller.
 
 ## Run
 
@@ -25,21 +25,23 @@ Expected results, in that order:
 10 passed, 0 failed
 ```
 
-An entry point whose packages are not in `CITOMNI_TEST_VENDOR` prints one `SKIP` line and ends with `0 passed, 0 failed, 1 skipped`.
+An entry point whose packages are not in `CITOMNI_TEST_VENDOR` prints one `SKIP` line and ends with `0 passed, 0 failed, 1 skipped`. Without citomni/testing there, it fails.
 
 `PASS` lines go to stdout, `FAIL` lines to stderr. The last line holds the totals, and the exit code is 1 when a check fails.
 
 ## Database
 
-`database.php` connects as `root` to `127.0.0.1:3306` over TCP, with the password from `CITOMNI_TEST_PASSWORD`, as described in [`tests/README.md`](../README.md). Each run creates its own `citomni_demo_provider_notices_test_<random>` database, imports `sql/citomni_demo-provider.sql` and drops only that database in `finally`. Every check starts from an empty `demoprov_notices` table. If a run is interrupted, remove any leftover `citomni_demo_provider_notices_test_*` database after checking that no run is still going.
+`database.php` connects as `citomni_test` to `127.0.0.1:3306` over TCP, with the password from `CITOMNI_TEST_PASSWORD`, as described in [`tests/README.md`](../README.md#database-suites). Each run creates its own `citomni_test_demo_provider_notices_<random>` database, imports `sql/citomni_demo-provider.sql` and drops only that database when it ends. Every check starts from an empty `demoprov_notices` table. If a run is interrupted, remove any leftover `citomni_test_demo_provider_notices_*` database after checking that no run is still going.
 
 ## How it works
+
+The app of `run.php` has this package as its only provider. Code that reached the database would fail with "Unknown app component: app->db" instead of the expected result. A case that is about a cfg value gives it to `app()`, on top of the cfg of the suite and the baseline of the Registry.
 
 Both entry points use Europe/Copenhagen, which has daylight saving. `database.php` sets it as PHP's timezone before the Db service connects, as the kernel does from cfg `locale.timezone`, so `NOW()` in SQL and the times of the cases agree. The cases build their times relative to the current time.
 
 `SchedulingPolicy` gets the current time as an argument, so its cases choose the time. `ScheduleNotice` reads the clock through `LocalTime`, so its cases use times relative to now.
 
-Fixtures are inserted on the admin connection, past the code under test. The second `expire()` check first moves the end of the ended notice back: a repeated write within the same second would leave the row unchanged and report 0 rows, so without that step the check would pass without the guard.
+Fixtures are inserted on the connection of the test database, past the code under test. The second `expire()` check first moves the end of the ended notice back: a repeated write within the same second would leave the row unchanged and report 0 rows, so without that step the check would pass without the guard.
 
 ## Checks
 
@@ -59,7 +61,7 @@ Fixtures are inserted on the admin connection, past the code under test. The sec
 | NoticeRepository rejects an empty or too long text before it reaches the database | Text guards |
 | ScheduleNotice::preflight() reports the notice as it would be stored, in the app timezone | `allowed`, trimmed text, a UTC input converted to the cfg timezone |
 | ScheduleNotice::preflight() reports the reasons of SchedulingPolicy | `allowed` false with the reasons |
-| ScheduleNotice refuses with the reasons of SchedulingPolicy and writes nothing | `refused` without a `db` service |
+| ScheduleNotice refuses with the reasons of SchedulingPolicy and writes nothing | `refused` in an app without a `db` service |
 | insert() stores a trimmed notice with local times and returns its id | Insert, trimming, a UTC input stored as local time |
 | insert() stores a text of exactly 500 characters intact | Multibyte text at the column size |
 | listActive() returns only current notices, newest start first, within the limit | Filter, order with `id` as tie-breaker, limit, row shape and types |

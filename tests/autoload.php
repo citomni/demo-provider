@@ -16,15 +16,14 @@ declare(strict_types=1);
 namespace CitOmni\DemoProvider\Tests;
 
 /*
- * Class loading of the suites and of the apps that they serve, not a suite of its own. A suite on
- * the real App requires this file and then tests/Support/cases.php. tests/bootstrap.php does so for
- * the suites with a double of App.
+ * Class loading of the suites and of the apps that they serve, not a suite of its own. A suite
+ * requires this file and then tests/Support/cases.php.
  *
  * Notes:
  * - Other packages load only from the directory in CITOMNI_TEST_VENDOR, which holds them as
  *   <vendor>/<name> like an app's vendor/.
- * - Composer's autoloader is never loaded: A package has no vendor/ to load it from, and it could
- *   load the kernel's App before a double is in place.
+ * - Composer's autoloader is never loaded: A package has no vendor/ to load it from, and that of an
+ *   app would load the app's copy of this package.
  */
 
 \spl_autoload_register(static function (string $class): void {
