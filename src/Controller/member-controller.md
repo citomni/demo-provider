@@ -40,6 +40,7 @@ declare(strict_types=1);
 namespace Vendor\Package\Controller;
 
 use CitOmni\Authenticate\Controller\MemberBaseController;
+use CitOmni\Http\Util\PositiveInt;
 use Vendor\Package\Repository\NoteRepository;
 
 
@@ -93,8 +94,9 @@ class MemberNoteController extends MemberBaseController {
 			$this->app->response->redirect(self::LIST_PATH, 303);
 		}
 
-		$deleted = (int)$id > 0
-			&& (new NoteRepository($this->app))->deleteForOwner((int)$id, $this->identityId());
+		$noteId = PositiveInt::parse($id);
+		$deleted = $noteId !== null
+			&& (new NoteRepository($this->app))->deleteForOwner($noteId, $this->identityId());
 
 		if ($deleted) {
 			$this->app->flash->success($this->app->txt->get('flash_deleted', 'notes', 'vendor/package', 'Note deleted.'));

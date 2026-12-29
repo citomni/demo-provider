@@ -33,13 +33,16 @@
         "ext-mbstring": "*",
         "citomni/infrastructure": "^1.0.1.2"
     },
+    "require-dev": {
+        "citomni/testing": "^1.0@dev"
+    },
     "suggest": {
         "citomni/cli": "Runs the notice:schedule, notice:expire and notice:list commands.",
         "citomni/http": "Serves /notices.json, the management pages and the $site_notices template variable."
     },
     "conflict": {
         "citomni/cli": "<1.0.0.9",
-        "citomni/http": "<1.0.5.4"
+        "citomni/http": "<1.0.6.3"
     },
     "autoload": {
         "psr-4": {

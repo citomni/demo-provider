@@ -22,7 +22,8 @@ A provider package keeps its Controllers in `src/Controller/`, directly under `s
 - Exact routes are keyed by path. Placeholder routes go under `'regex'`, like `'/notice/{id}/expire'`. Built-in placeholders: `{id}` (digits), `{slug}`, `{code}`, `{email}`; any other name matches one path segment.
 - The extension states what a route returns: `.html` for HTML, `.json` for JSON, `.txt` for plain text, and the file's own extension for a download. Routes that only redirect, such as a form POST like `'/notices/schedule'`, have none.
 - Pick paths that belong to the feature, like `/notices/...`, so they do not collide with the app's own routes.
-- Captured values arrive as positional action arguments, always as strings. Declare those parameters `string` and convert explicitly: the Router dispatches under strict types, so an `int` parameter throws a `\TypeError`. `{id}` matches digits only, 0 included, so `(int)$id` needs a range check before it reaches code that requires an id of at least 1.
+- Captured values arrive as positional action arguments, always as strings. Declare those parameters `string` and convert explicitly: the Router dispatches under strict types, so an `int` parameter throws a `\TypeError`. `{id}` matches any digits, also `0`, leading zeros and a number that fits no int, so read it with `PositiveInt::parse($id)`, as [Input](#input) says. No record has an id that gives null: Answer it with a 404, or as the action answers a missing record.
+- The exception is a page that redirects every other form of its path to the canonical one, as the pages of citomni/cms and the tag pages of citomni/findability do. There, `PositiveInt::parse(\ltrim($id, '0'))` lets a leading zero through, so that the path redirects instead of giving 404.
 - The route's `'methods'` decides the allowed verbs. The Router answers 405, adds HEAD for GET and handles OPTIONS, so actions do not check the method again.
 
 ```php
@@ -52,9 +53,17 @@ public const array ROUTES_HTTP = [
 - Registered Services through `$this->app->serviceId`.
 - Never push transport concerns down into Operations, Repositories, Services, Support, Policy, State or Utils.
 
+## Input
+
+- Input comes from `$this->app->request` (`getString()`, `postString()`, `get()`, `post()`, `json()`, ...).
+- Read a text with `getString()` or `postString()`, never with a cast: A client can send any field as a list, such as `email[]=x`, and `(string)` makes the text `Array` of it. Both methods return the text as it was sent, and null when it is missing or a list. What null leads to is the action's decision, such as `''` through `??`, a field error or a 404.
+- Read an id, a version or a page number with `PositiveInt::parse()` of citomni/http, also from the query or a form: `PositiveInt::parse($this->app->request->post('version'))`. It returns null for everything but an int of at least 1, written as PHP writes it: `0`, `07`, `7abc`, a list and a number above `PHP_INT_MAX` all give null. It reads text only, so check a number in a JSON body with `\is_int($value) && $value > 0`. A number that may be 0, or that has another limit, gets a check of its own, on the text and before the cast.
+- `get()` and `post()` return the raw value. They are for a field that is a list, for a strict comparison such as `post('confirm') === '1'`, and for telling a wrong type from a missing field. Check the type before any other use.
+- `PositiveInt` needs citomni/http 1.0.6.2, and `getString()` and `postString()` need 1.0.6.3. [Package metadata](../../README.md#package-metadata) says where the package states that.
+
 ## Output
 
-- Input from `$this->app->request` (`post()`, `get()`, `input()`, `json()`, ...). Output through `$this->app->response`.
+- Output goes through `$this->app->response`.
 - HTML views: `$this->app->tplEngine->render($this->routeConfig['template_file'] . '@' . $this->routeConfig['template_layer'], [...])`. The route names the package's own template, and an app that overrides the route's template gets the same data. CitOmni has its own template language, not Twig: see [`templates/`](../../templates/README.md).
 - `redirect()`, `json()`, `jsonStatus()`, `jsonProblem()`, `text()`, `html()` and `download()` end the request (`never`), and so does `$this->app->errorHandler->httpError()`. `render()` returns.
 - An action that completes through `render()` returns `void`. Declare `never` only when every path ends in one of the terminating calls.
@@ -80,6 +89,6 @@ public const array ROUTES_HTTP = [
 [`NoticeManagementController.php`](NoticeManagementController.php), with every action behind the cfg switch `demo_provider.notices.management_enabled`, which `init()` checks:
 
 - `page()` renders the route's template with the current and upcoming notices from `NoticeRepository` and the pulled flash data.
-- `schedule()` verifies CSRF and converts the form fields: the level with `NoticeLevel::tryFrom()`, the times with `LocalTime`. It delegates to the `ScheduleNotice` Operation and maps each refusal reason to its form field. A refusal goes back to the page with the typed input, translated field errors and a warning; success with a flash message. Both end in a 303 redirect.
-- `expire()` range-checks the captured id, verifies CSRF and calls `NoticeRepository::expire()` directly, because ending a notice is one guarded update.
+- `schedule()` verifies CSRF, reads the form fields with `postString()` and converts them: the level with `NoticeLevel::tryFrom()`, the times with `LocalTime`. It delegates to the `ScheduleNotice` Operation and maps each refusal reason to its form field. A refusal goes back to the page with the typed input, translated field errors and a warning; success with a flash message. Both end in a 303 redirect.
+- `expire()` reads the captured id with `PositiveInt`, verifies CSRF and calls `NoticeRepository::expire()` directly, because ending a notice is one guarded update.
 - The templates are `public/manage_notices.html` and the partials in `templates/partials/`, the texts `language/<language>/notices.php`.

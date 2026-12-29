@@ -73,7 +73,7 @@ A site notice is a short message at the top of every page, such as planned maint
 | Persistence | `src/Repository/NoticeRepository.php`, `sql/citomni_demo-provider.sql` |
 | Values and helpers | `src/Enum/NoticeLevel.php`, `src/Support/LocalTime.php`, `src/Exception/NoticeConfigException.php` |
 | Presentation | `templates/partials/` for host layouts, `templates/public/` for the package's own page, `language/da/notices.php`, `language/en/notices.php` |
-| Tests | `tests/notices/` |
+| Tests | `tests/notices/`, `tests/notice-management/` |
 
 Scheduling shows the layers working together. `ScheduleNotice` asks `SchedulingPolicy` for refusal reasons and stores the notice through `NoticeRepository`. The command and the management page both call it and turn its result into their own output: a line of text, JSON and an exit code, or flash messages, field errors and a redirect. Ending a notice is one guarded update, so both adapters call `NoticeRepository::expire()` directly.
 
@@ -148,7 +148,7 @@ Any cfg key of the baseline in `src/Boot/Registry.php`, such as `demo_provider.n
 
 ## Develop the package
 
-Run the suites in the package root; the package has no `vendor/`. They load citomni/kernel, and the database suite also citomni/infrastructure, from the directory in `CITOMNI_TEST_VENDOR`, such as an app's `vendor/`, and are skipped without it. The database suite connects as `root` to `127.0.0.1:3306` over TCP with the password in `CITOMNI_TEST_PASSWORD`, and creates and drops its own database, so use a local development server. [`tests/README.md`](tests/README.md) has the rules.
+Run the suites in the package root; the package has no `vendor/`. They load the other citomni packages, citomni/kernel included, from the directory in `CITOMNI_TEST_VENDOR`, such as an app's `vendor/`. A suite is skipped when a package that it needs is not there, and `notice-management` fails without citomni/testing. The database suite connects as `root` to `127.0.0.1:3306` over TCP with the password in `CITOMNI_TEST_PASSWORD`, and creates and drops its own database, so use a local development server. [`tests/README.md`](tests/README.md) has the rules.
 
 ```bash
 php tests/run.php

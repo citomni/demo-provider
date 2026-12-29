@@ -20,6 +20,7 @@ use CitOmni\DemoProvider\Operation\ScheduleNotice;
 use CitOmni\DemoProvider\Policy\SchedulingPolicy;
 use CitOmni\DemoProvider\Repository\NoticeRepository;
 use CitOmni\DemoProvider\Support\LocalTime;
+use CitOmni\Http\Util\PositiveInt;
 use CitOmni\Kernel\Controller\BaseController;
 
 
@@ -121,8 +122,7 @@ class NoticeManagementController extends BaseController {
 		$fields = [];
 
 		foreach (['text', 'level', 'starts_at', 'ends_at'] as $field) {
-			$value = $this->app->request->post($field);
-			$fields[$field] = \is_string($value) ? \trim($value) : '';
+			$fields[$field] = \trim($this->app->request->postString($field) ?? '');
 		}
 
 		// -- 3. Convert the input ----------------------------------------
@@ -187,7 +187,7 @@ class NoticeManagementController extends BaseController {
 	 * with no Operation in between.
 	 *
 	 * Behavior:
-	 * - 404 through httpError() when the id is below 1.
+	 * - 404 through httpError() when the id is no positive int.
 	 * - Every other path ends in a 303 redirect to PAGE_PATH with exactly one flash message:
 	 *     - Error when the CSRF token is rejected. Nothing changes.
 	 *     - Success when this request ended the notice.
@@ -196,11 +196,12 @@ class NoticeManagementController extends BaseController {
 	 * @param  string  $id  Notice id as captured by the route.
 	 * @return never
 	 * @see \CitOmni\DemoProvider\Repository\NoticeRepository::expire()  What ending a notice changes.
+	 * @see \CitOmni\Http\Util\PositiveInt::parse()  What counts as a positive int.
 	 */
 	public function expire(string $id): never {
-		$noticeId = (int)$id;
+		$noticeId = PositiveInt::parse($id);
 
-		if ($noticeId < 1) {
+		if ($noticeId === null) {
 			$this->app->errorHandler->httpError(404, ['reason' => 'notice_not_found']);
 		}
 
