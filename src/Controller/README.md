@@ -65,8 +65,8 @@ public const array ROUTES_HTTP = [
 
 - Output goes through `$this->app->response`.
 - HTML views: `$this->app->tplEngine->render($this->routeConfig['template_file'] . '@' . $this->routeConfig['template_layer'], [...])`. The route names the package's own template, and an app that overrides the route's template gets the same data. CitOmni has its own template language, not Twig: see [`templates/`](../../templates/README.md).
-- `redirect()`, `json()`, `jsonStatus()`, `jsonProblem()`, `text()`, `html()` and `download()` end the request (`never`), and so does `$this->app->errorHandler->httpError()`. `render()` returns.
-- An action that completes through `render()` returns `void`. Declare `never` only when every path ends in one of the terminating calls.
+- `redirect()`, `json()`, `jsonNoCache()`, `jsonStatus()`, `jsonStatusNoCache()`, `jsonProblem()`, `text()`, `html()` and `download()` end the request (`never`), and so does `$this->app->errorHandler->httpError()`. `render()` returns.
+- An action is typed by what it does: `void` when some path completes through `render()`, and `never` when every path ends in one of the terminating calls, or in a method that is typed `never` itself. Changing an existing public or protected method from `void` to `never` is a breaking change of the package's API, because a subclass that overrides it with `void` no longer loads. Leave it `void` when you only align the code, and say so.
 - `jsonStatus()` instead of `json()` when the status must differ from 200; `jsonProblem()` for problem responses.
 - A JSON answer picks the fields it publishes by name. Never pass Repository rows through unchanged: a column added for an HTML page would reach the wire.
 - Error pages: `$this->app->errorHandler->httpError(404, [...])` logs, renders the page and ends the request. It is typed `never`, so no `return;` follows it.

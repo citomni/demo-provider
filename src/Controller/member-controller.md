@@ -20,7 +20,6 @@ A Controller in the authenticated member section, in a package that requires cit
 - Every member-facing text, flash messages included, comes from `txt` with the package slug as layer and an English default. New texts go into the package's language files; see [`language/`](../../language/README.md).
 - A sensitive action that needs a recent credential check, such as changing an e-mail address, uses the reauthentication of citomni/authenticate: `$this->app->auth->requireReauth($maxAgeSeconds)` throws `ReauthRequiredException`, which the action turns into a redirect to the reauthentication page.
 - Authentication, authorization and reauthentication rules, session keys and cookie names belong to citomni/authenticate or to existing code of the package. Read them from the source; never invent them in a Controller.
-- A form action may be declared `void` even when its branches end in redirects; `never` when every path ends in a terminating Response call.
 
 ## Templates
 
@@ -86,9 +85,9 @@ class MemberNoteController extends MemberBaseController {
 	 *     - Warning when no note of the member has the id.
 	 *
 	 * @param  string  $id  Note id as captured by the route.
-	 * @return void
+	 * @return never
 	 */
-	public function delete(string $id): void {
+	public function delete(string $id): never {
 		if (!$this->app->csrf->verify(['action' => 'member_note_delete'])) {
 			$this->app->flash->error($this->app->txt->get('flash_form_expired', 'notes', 'vendor/package', 'The form expired. Try again.'));
 			$this->app->response->redirect(self::LIST_PATH, 303);
