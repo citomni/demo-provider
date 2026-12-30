@@ -94,12 +94,12 @@ class AdminArticleController extends AdminBaseController {
 	 *     - Warning when PublishArticle does not publish it.
 	 *
 	 * @param  string  $id  Article id as captured by the route.
-	 * @return never
+	 * @return void
 	 * @throws \RuntimeException  When CSRF protection is disabled for this request method.
 	 * @see \Vendor\Package\Operation\PublishArticle::execute()  The statuses behind the flash messages.
 	 * @see \CitOmni\Http\Util\PositiveInt::parse()  What counts as a positive int.
 	 */
-	public function publish(string $id): never {
+	public function publish(string $id): void {
 		$this->verifyPost('admin_article_publish', self::LIST_PATH);
 
 		$articleId = PositiveInt::parse($id);

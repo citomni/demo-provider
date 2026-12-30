@@ -85,9 +85,9 @@ class MemberNoteController extends MemberBaseController {
 	 *     - Warning when no note of the member has the id.
 	 *
 	 * @param  string  $id  Note id as captured by the route.
-	 * @return never
+	 * @return void
 	 */
-	public function delete(string $id): never {
+	public function delete(string $id): void {
 		if (!$this->app->csrf->verify(['action' => 'member_note_delete'])) {
 			$this->app->flash->error($this->app->txt->get('flash_form_expired', 'notes', 'vendor/package', 'The form expired. Try again.'));
 			$this->app->response->redirect(self::LIST_PATH, 303);

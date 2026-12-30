@@ -104,10 +104,10 @@ class NoticeManagementController extends BaseController {
 	 *     - Warning, with the typed input and the field errors, when a field does not convert
 	 *       or ScheduleNotice refuses. Nothing is scheduled.
 	 *
-	 * @return never
+	 * @return void
 	 * @see \CitOmni\DemoProvider\Operation\ScheduleNotice::execute()  The statuses and reasons behind the flash data.
 	 */
-	public function schedule(): never {
+	public function schedule(): void {
 		// -- 1. Check the CSRF token -------------------------------------
 		$flash = $this->app->flash;
 
@@ -194,11 +194,11 @@ class NoticeManagementController extends BaseController {
 	 *     - Warning when the notice does not exist or has already ended.
 	 *
 	 * @param  string  $id  Notice id as captured by the route.
-	 * @return never
+	 * @return void
 	 * @see \CitOmni\DemoProvider\Repository\NoticeRepository::expire()  What ending a notice changes.
 	 * @see \CitOmni\Http\Util\PositiveInt::parse()  What counts as a positive int.
 	 */
-	public function expire(string $id): never {
+	public function expire(string $id): void {
 		$noticeId = PositiveInt::parse($id);
 
 		if ($noticeId === null) {

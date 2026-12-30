@@ -51,10 +51,10 @@ class NoticeController extends BaseController {
 	 * - 200 with {"ok": true, "result": [{id, level, text, starts_at, ends_at}, ...]}; an empty
 	 *   list when no notice is current.
 	 *
-	 * @return never
+	 * @return void
 	 * @see \CitOmni\DemoProvider\Service\Notices::active()  Which notices are in result, and their order.
 	 */
-	public function activeJson(): never {
+	public function activeJson(): void {
 		$notices = [];
 
 		// Fields picked by name, so a new Repository column does not reach the wire.
