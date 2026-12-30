@@ -34,7 +34,7 @@ A new package starts from [citomni/provider-skeleton](https://github.com/citomni
 | Language file | [`language/`](language/README.md) |
 | Database schema | [`sql/`](sql/README.md) |
 | Test suite | [`tests/`](tests/README.md) |
-| `composer.json` | [Package metadata](#package-metadata) below |
+| `composer.json` | [`composer.json.guide.md`](composer.json.guide.md) |
 | `README.md` in the root | [`README.md.guide.md`](README.md.guide.md) |
 
 ### Looking up a guide
@@ -43,7 +43,7 @@ A new package starts from [citomni/provider-skeleton](https://github.com/citomni
 2. Read the `README.md` of every folder from the top folder down to the file's folder. For `src/Service/Mailer.php` that is `src/README.md` and `src/Service/README.md`. A folder without a README adds no rules.
 3. Variants are separate files, linked from the folder README.
 4. When a guide links example files of this package, read them too. They are the pattern for a new file of that kind.
-5. Two files in the root have a guide: `composer.json` and `README.md`, as the table says. This README is no guide for the files below it.
+5. The guide of a file in the root is named after the file, such as `composer.json.guide.md` for `composer.json`. This README is no guide for the files in the repository.
 
 ### Precedence
 
@@ -55,17 +55,8 @@ A new package starts from [citomni/provider-skeleton](https://github.com/citomni
 Give the assistant read access to this repository and add this to its instructions:
 
 ```text
-Before writing or changing a file in a CitOmni provider package, read the README.md guides for its path in citomni/demo-provider, from the top folder down to the file's folder, in one batch (for src/Service/Mailer.php: src/README.md and src/Service/README.md). The Registry: src/Boot/README.md. composer.json: the Package metadata section of README.md. The README.md in the root: README.md.guide.md. A missing README adds no rules. When a guide links example files, read them too. The guides are binding for all code you write or change, also in an existing file. Never assume an existing contract, such as an API, a service, a cfg key, a route, a table or the template syntax: read it from its source, and stop and ask when it cannot be read. Never continue a style that deviates from the guides because the file already has it: align the whole method, constant or block that you change, and the rest of the file too, unless that would drown the change. Before delivery, check every changed file against its guides again, and say what still deviates. Report a conflict between a guide and the source instead of silently picking one. Code in an app follows citomni/demo-app instead.
+Before writing or changing a file in a CitOmni provider package, read the README.md guides for its path in citomni/demo-provider, from the top folder down to the file's folder, in one batch (for src/Service/Mailer.php: src/README.md and src/Service/README.md). The Registry: src/Boot/README.md. A file in the root: the guide named after it, such as composer.json.guide.md for composer.json. A missing guide adds no rules. When a guide links example files, read them too. The guides are binding for all code you write or change, also in an existing file. Never assume an existing contract, such as an API, a service, a cfg key, a route, a table or the template syntax: read it from its source, and stop and ask when it cannot be read. Never continue a style that deviates from the guides because the file already has it: align the whole method, constant or block that you change, and the rest of the file too, unless that would drown the change. Before delivery, check every changed file against its guides again, and say what still deviates. Report a conflict between a guide and the source instead of silently picking one. Code in an app follows citomni/demo-app instead.
 ```
-
-### Package metadata
-
-- `"type": "library"`, `"license"` matching `LICENSE`, and PSR-4 autoloading of the package namespace from `src/` and of its tests from `tests/` (`autoload-dev`).
-- `require` holds PHP, the extensions and the packages that the code needs in every mode, directly or through another required package. A runtime package that only one mode needs, such as citomni/http or citomni/cli, goes in `suggest`, with its minimum version in `conflict`, so an app without that mode does not have to install it.
-- Constraints with a caret on the lowest release that has what the code uses.
-- `scripts.test` runs `tests/run.php`. The branch alias of `main` names the next release line.
-- No `composer.lock`: the app that installs the package locks its dependencies.
-- Tests and repository metadata are `export-ignore` in `.gitattributes`, so they stay out of the installed package.
 
 ---
 

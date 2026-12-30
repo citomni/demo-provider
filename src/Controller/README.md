@@ -59,7 +59,7 @@ public const array ROUTES_HTTP = [
 - Read a text with `getString()` or `postString()`, never with a cast: A client can send any field as a list, such as `email[]=x`, and `(string)` makes the text `Array` of it. Both methods return the text as it was sent, and null when it is missing or a list. What null leads to is the action's decision, such as `''` through `??`, a field error or a 404.
 - Read an id, a version or a page number with `PositiveInt::parse()` of citomni/http, also from the query or a form: `PositiveInt::parse($this->app->request->post('version'))`. It returns null for everything but an int of at least 1, written as PHP writes it: `0`, `07`, `7abc`, a list and a number above `PHP_INT_MAX` all give null. It reads text only, so check a number in a JSON body with `\is_int($value) && $value > 0`. A number that may be 0, or that has another limit, gets a check of its own, on the text and before the cast.
 - `get()` and `post()` return the raw value. They are for a field that is a list, for a strict comparison such as `post('confirm') === '1'`, and for telling a wrong type from a missing field. Check the type before any other use.
-- `PositiveInt` needs citomni/http 1.0.6.2, and `getString()` and `postString()` need 1.0.6.3. [Package metadata](../../README.md#package-metadata) says where the package states that.
+- `PositiveInt` needs citomni/http 1.0.6.2, and `getString()` and `postString()` need 1.0.6.3. The [guide for `composer.json`](../../composer.json.guide.md) says where the package states that.
 
 ## Output
 
