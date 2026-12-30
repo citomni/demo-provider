@@ -214,4 +214,8 @@ CitOmni - low overhead, high performance, ready for anything.
 ````
 
 - The rights holder and the year are those of `LICENSE`.
-- A proprietary package has this text under License instead: "**Vendor Package** is proprietary software of **<rights holder>**. All rights reserved. Use is subject to the terms in [LICENSE](LICENSE) and [NOTICE](NOTICE)." It leaves out the closing line, which is that of the CitOmni project.
+- A proprietary package leaves out the closing line, which is that of the CitOmni project, and has this text under License instead:
+
+  ```markdown
+  **Vendor Package** is proprietary software of **<rights holder>**. All rights reserved. Use is subject to the terms in [LICENSE](LICENSE) and [NOTICE](NOTICE).
+  ```
