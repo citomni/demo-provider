@@ -26,9 +26,10 @@ CREATE TABLE `demoprov_notices` (
   `text` varchar(500) NOT NULL,
   `starts_at` datetime NOT NULL,
   `ends_at` datetime DEFAULT NULL,
+  `ended_at` datetime DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
-  KEY `ix_demoprov_notices_window` (`ends_at`,`starts_at`),
+  KEY `ix_demoprov_notices_window` (`ended_at`,`ends_at`,`starts_at`),
   CONSTRAINT `chk_demoprov_notices_window` CHECK (`ends_at` is null or `ends_at` >= `starts_at`),
   CONSTRAINT `chk_demoprov_notices_level` CHECK (cast(`level` as char charset binary) in ('info','warning'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -27,6 +27,8 @@ use CitOmni\Kernel\Repository\BaseRepository;
  *
  * Rules:
  * - A notice is current from starts_at until ends_at; a null ends_at means until it is ended.
+ * - A notice with an ended_at has ended, whatever its other times say. Test ended_at for null
+ *   only and never against the clock, because a local time can come twice.
  * - Judge now with the database clock, NOW().
  * - Format every stored time with toColumn().
  * - Return datetimes as 'Y-m-d H:i:s' strings.
@@ -92,7 +94,7 @@ class NoticeRepository extends BaseRepository {
 		$rows = $this->app->db->fetchAll(
 			'SELECT id, level, text, starts_at, ends_at
 			 FROM demoprov_notices
-			 WHERE starts_at <= NOW() AND (ends_at IS NULL OR ends_at > NOW())
+			 WHERE ended_at IS NULL AND starts_at <= NOW() AND (ends_at IS NULL OR ends_at > NOW())
 			 ORDER BY starts_at DESC, id DESC
 			 LIMIT ?',
 			[$limit]
@@ -127,7 +129,7 @@ class NoticeRepository extends BaseRepository {
 		$rows = $this->app->db->fetchAll(
 			'SELECT id, level, text, starts_at, ends_at, starts_at <= NOW() AS is_current
 			 FROM demoprov_notices
-			 WHERE ends_at IS NULL OR ends_at > NOW()
+			 WHERE ended_at IS NULL AND (ends_at IS NULL OR ends_at > NOW())
 			 ORDER BY starts_at, id
 			 LIMIT ?',
 			[$limit]
@@ -146,16 +148,17 @@ class NoticeRepository extends BaseRepository {
 	/**
 	 * End one current or upcoming notice now.
 	 *
-	 * Ends the notice at the database clock's now, so every caller sees it as ended at once.
-	 * Ending is guarded: A notice ends once, also under concurrent calls.
+	 * Stores that the notice was ended, so the ending is final: The notice never becomes current
+	 * or upcoming again, whatever the clock or the UTC offset of a later session is.
 	 *
 	 * Behavior:
-	 * - Sets ends_at to now. A notice that has not started gets now as its start too, so it
-	 *   never shows and its start stays at or before its end.
-	 * - Changes only a notice that has not ended, so of two concurrent calls only one returns true.
+	 * - Returns true at most once for a notice, also under concurrent calls.
+	 * - Sets ended_at to now. starts_at and ends_at stay as they were scheduled.
+	 * - Changes nothing when the notice does not exist or has already ended, by an earlier call
+	 *   or by its ends_at.
 	 *
 	 * @param  int  $noticeId
-	 * @return bool  True when this call ended the notice; false when it does not exist or has already ended.
+	 * @return bool  True when this call ended the notice.
 	 * @throws \InvalidArgumentException  When the id is below 1.
 	 */
 	public function expire(int $noticeId): bool {
@@ -165,8 +168,8 @@ class NoticeRepository extends BaseRepository {
 
 		$updated = $this->app->db->execute(
 			'UPDATE demoprov_notices
-			 SET ends_at = NOW(), starts_at = LEAST(starts_at, NOW())
-			 WHERE id = ? AND (ends_at IS NULL OR ends_at > NOW())',
+			 SET ended_at = NOW()
+			 WHERE id = ? AND ended_at IS NULL AND (ends_at IS NULL OR ends_at > NOW())',
 			[$noticeId]
 		);
 

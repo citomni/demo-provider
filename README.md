@@ -66,11 +66,11 @@ A **site notice** is a short message to every visitor of an app, such as an anno
 
 - **Upcoming:** before its start.
 - **Current:** from its start up to, but not including, its end. Without an end, it stays current until someone ends it.
-- **Ended:** from its end on.
+- **Ended:** from its end on, and from the moment that someone ends it, whatever its start and end are.
 
-To **schedule** a notice is to store it, provided that none of the [scheduling rules](#scheduling-rules) refuses it. To **end** a notice is to set its end to the present moment. An upcoming notice that is ended gets that moment as its start too, so it is never shown.
+To **schedule** a notice is to store it, provided that none of the [scheduling rules](#scheduling-rules) refuses it. To **end** a notice is to store that someone ended it, and when. Its start and its end stay as they were scheduled. An ending is final: The notice is never upcoming or current again.
 
-The state is not stored. Every read derives it from the start, the end and the clock of the database, so a notice appears and disappears without a scheduled job.
+Only an ending by someone is stored. Every read derives the rest of the state from the start, the end and the clock of the database, so a notice appears and disappears without a scheduled job.
 
 Notices are scheduled and ended from the command line or from a management page. Both schedule through the same Operation, so they refuse the same notices for the same reasons.
 
@@ -100,7 +100,7 @@ Notices are scheduled and ended from the command line or from a management page.
 - **The state of a notice**, and the order in which notices are listed. `NoticeRepository` holds both in SQL, and every part of the package reads through it.
 - **Whether a notice may be scheduled.** `SchedulingPolicy` holds the rules and the codes of the reasons.
 - **The levels.** `NoticeLevel` names them, and a check constraint in the schema admits no other value.
-- **Ending a notice.** One guarded `UPDATE` changes a notice only while the clock of the database says that it has not ended. A call for a notice that has ended changes nothing, and reports that.
+- **Ending a notice.** One guarded `UPDATE` ends a notice only when nobody has ended it before, and its end has not come by the clock of the database. At most one call reports that it ended the notice, also when several run at the same time. Every other call changes nothing.
 - **The table `demoprov_notices`**, with its schema and its migrations.
 
 ---
@@ -375,7 +375,7 @@ A template variable is computed for every page that its entry covers, also when 
 
 Every page that `view.vars.site_notices` covers costs one `SELECT`, and a database connection when the page has not opened one already. An app lowers the cost by covering fewer pages.
 
-The index `ix_demoprov_notices_window` starts with the end of a notice. A query that uses it reads one entry per notice that has not ended, and passes over the ended ones, which add only to the depth of the index. Whether the query uses it is the choice of the optimizer, which depends on the size of the table and on the distribution of its values. Measured on MariaDB 10.11.14, after `ANALYZE TABLE`:
+The index `ix_demoprov_notices_window` starts with the moment at which someone ended a notice, followed by its end. A query that uses it reads one entry per notice that has not ended, and passes over the ended ones, which add only to the depth of the index. Whether the query uses it is the choice of the optimizer, which depends on the size of the table and on the distribution of its values. Measured on MariaDB 10.11.14 and MySQL 8.0.46, with the same result, after `ANALYZE TABLE`. Of the ended notices, someone had ended one half, and the other half had reached their end:
 
 | Ended notices | Current notices | Read through | Entries or rows read |
 |---:|---:|---|---:|
@@ -395,8 +395,8 @@ The last column is `Handler_read_next` for the index and `Handler_read_rnd_next`
 - **Every visitor sees the same notices.** `include` selects the pages that show notices, not the notices that a page shows.
 - **A text is plain and in one language.** It holds no links or markup, and the language of the app does not change it.
 - **Nothing records who scheduled or ended a notice.**
-- **The hour that repeats when daylight saving time ends is ambiguous.** A stored time in it denotes two moments, and takes effect at both. A notice that is ended at 02:45 in the first pass of that hour is current again from 02:00 to 02:45 in the second.
-- **A connection keeps the UTC offset that it opened with.** A process that keeps its connection across a change of daylight saving time, such as a CLI command that runs for days, judges notices by the earlier offset until it connects again. This holds while cfg `db.timezone` is unset. A session with a named zone there, such as `Europe/Copenhagen`, follows the change, but the database server must have its time zone tables loaded, or the connection fails.
+- **The hour that repeats when daylight saving time ends is ambiguous.** A start or an end in it denotes two moments, and takes effect at both. A notice that ends at 02:45 is current again from 02:00 to 02:45 in the second pass of that hour, unless someone ended it before its end.
+- **A connection keeps the UTC offset that it opened with.** A process that keeps its connection across a change of daylight saving time, such as a CLI command that runs for days, judges the start and the end of a notice by the earlier offset until it connects again. This holds while cfg `db.timezone` is unset. A session with a named zone there, such as `Europe/Copenhagen`, follows the change, but the database server must have its time zone tables loaded, or the connection fails.
 
 ---
 
@@ -407,6 +407,7 @@ The last column is `Handler_read_next` for the index and `Handler_read_rnd_next`
 | `Unknown app component: app->db` | The Registry of citomni/infrastructure is missing in `config/providers.php`. |
 | `notice:schedule` succeeds, but `notice:list` shows the notice as `upcoming`, and no page shows it | cfg `db.timezone` differs from `locale.timezone`; see [Two clocks](#two-clocks). |
 | `notice:list` shows a notice as `current`, but a page does not show it | The layout lacks the partial, `view.vars.site_notices` does not cover the page, or at least `max_visible` notices with a later start are current. |
+| After an update of the package, every page that `view.vars.site_notices` covers answers 500, and the log has `Unknown column` | The database lacks a migration. Step 4 of [Installation](#installation) says where they are. |
 | A change in `config/` or an update of the package has no effect | The app runs on compiled caches. Run `php bin/citomni cache:warm` again; [Cache](src/Boot/README.md#cache) has the reason. |
 
 ---

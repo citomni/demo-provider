@@ -37,7 +37,7 @@ A Repository is the persistence boundary. It owns the SQL and datastore IO for o
 
 - `insert()` checks the text against the column size before it inserts, and stores the `\DateTimeImmutable` times as local times in PHP's timezone.
 - `listActive()` and `listNotEnded()` compare with `NOW()` in SQL, so "current" means the same in every caller. Both order with `id` as tie-breaker and take a limit. `listNotEnded()` adds the computed `current` flag.
-- `expire()` is a guarded state change: the UPDATE only matches a notice that has not ended, so it reports whether this call ended it, also under concurrency. A notice that has not started gets its start moved to the same moment, so it never shows and the window check of the schema still holds.
+- `expire()` is a guarded state change: the UPDATE only matches a notice that has not ended and sets `ended_at`, so at most one call reports that it ended the notice, also under concurrency. The guard tests that `ended_at` is null, not only that `ends_at` lies after `NOW()`: a local time comes twice when daylight saving time ends, and a statement that waited for the row still has the `NOW()` from before it waited. The scheduled times stay as they are.
 - The level reaches SQL as a parameter from `NoticeLevel`, never as a literal.
 
 Tests: [`tests/notices/database.php`](../../tests/notices/database.php), against the real schema through the real Db service.

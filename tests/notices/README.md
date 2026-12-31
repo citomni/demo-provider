@@ -22,7 +22,7 @@ Expected results, in that order:
 
 ```
 15 passed, 0 failed
-10 passed, 0 failed
+14 passed, 0 failed
 ```
 
 An entry point whose packages are not in `CITOMNI_TEST_VENDOR` prints one `SKIP` line and ends with `0 passed, 0 failed, 1 skipped`. Without citomni/testing there, it fails.
@@ -37,11 +37,11 @@ An entry point whose packages are not in `CITOMNI_TEST_VENDOR` prints one `SKIP`
 
 The app of `run.php` has this package as its only provider. Code that reached the database would fail with "Unknown app component: app->db" instead of the expected result. A case that is about a cfg value gives it to `app()`, on top of the cfg of the suite and the baseline of the Registry.
 
-Both entry points use Europe/Copenhagen, which has daylight saving. `database.php` sets it as PHP's timezone before the Db service connects, as the kernel does from cfg `locale.timezone`, so `NOW()` in SQL and the times of the cases agree. The cases build their times relative to the current time.
+Both entry points use Europe/Copenhagen, which has daylight saving. `database.php` sets it as PHP's timezone before the Db service connects, as the kernel does from cfg `locale.timezone`, so `NOW()` in SQL and the times of the cases agree. The cases build their times relative to the current time, except those that are about a certain moment. These stop the clock of the app's database session at that moment with `setClock()`, so `NOW()` returns it. The case about two calls on either side of a second gives each call a session of its own: The call that waits for the row has the earlier clock and runs last, as it would when the other call held the row.
 
 `SchedulingPolicy` gets the current time as an argument, so its cases choose the time. `ScheduleNotice` reads the clock through `LocalTime`, so its cases use times relative to now.
 
-Fixtures are inserted on the connection of the test database, past the code under test. The second `expire()` check first moves the end of the ended notice back: a repeated write within the same second would leave the row unchanged and report 0 rows, so without that step the check would pass without the guard.
+Fixtures are inserted on the connection of the test database, past the code under test. The second `expire()` check first moves `ended_at` of the ended notice back: a repeated write within the same second would leave the row unchanged and report 0 rows, so without that step the check would pass without the guard.
 
 ## Checks
 
@@ -67,7 +67,11 @@ Fixtures are inserted on the connection of the test database, past the code unde
 | listActive() returns only current notices, newest start first, within the limit | Filter, order with `id` as tie-breaker, limit, row shape and types |
 | listNotEnded() returns current and upcoming notices by start, with the current flag | Filter, order, the `current` flag, limit |
 | expire() ends a current notice once | Guarded update; a second call and a missing id report false |
-| expire() of an upcoming notice moves its start to its end, so it never shows | An empty window at the current time; a second call reports false |
+| expire() leaves a notice whose scheduled end has passed unchanged | The part of the guard that tests `ends_at` |
+| expire() of an upcoming notice keeps its scheduled times, and it is not shown when they come | `ended_at` at the current time, `starts_at` and `ends_at` unchanged; neither listed nor ended again between them |
+| An ended notice stays ended in the hour that repeats when daylight saving time ends | Ended at 02:45 +02:00, read and ended again at 02:10 +01:00; a current and an upcoming notice |
+| An ended notice stays ended for a session with an earlier UTC offset | A connection from before daylight saving time began reads the notice and ends it again |
+| Of two calls on either side of a second, one ends the notice, also when the later one gets the row first | The call with the earlier `NOW()` reports false and leaves `ended_at` |
 | The schema refuses a level that is not exactly info or warning, and an end before the start | The two check constraints in `sql/citomni_demo-provider.sql`, by name: an unknown level, trailing and leading spaces, another letter case, a tab and `''`; the exact value is stored |
 | The notices service returns at most max_visible current notices | The cfg limit, newest start first |
 | ScheduleNotice schedules a notice that SchedulingPolicy allows | `scheduled`, the stored row |

@@ -20,6 +20,7 @@ use CitOmni\DemoProvider\Enum\NoticeLevel;
 use CitOmni\DemoProvider\Operation\ScheduleNotice;
 use CitOmni\DemoProvider\Repository\NoticeRepository;
 use CitOmni\Infrastructure\Boot\Registry as InfrastructureRegistry;
+use CitOmni\Kernel\App;
 use CitOmni\Testing\TempDir;
 use CitOmni\Testing\TestApp;
 use CitOmni\Testing\TestDatabase;
@@ -142,7 +143,7 @@ function fixture(\mysqli $db, string $text, \DateTimeImmutable $startsAt, ?\Date
  * @return array<string,mixed>|null  Row, or null when it does not exist.
  */
 function row(\mysqli $db, int $id): ?array {
-	return $db->execute_query('SELECT id, level, text, starts_at, ends_at FROM demoprov_notices WHERE id = ?', [$id])->fetch_assoc();
+	return $db->execute_query('SELECT id, level, text, starts_at, ends_at, ended_at FROM demoprov_notices WHERE id = ?', [$id])->fetch_assoc();
 }
 
 
@@ -154,6 +155,24 @@ function row(\mysqli $db, int $id): ?array {
  */
 function texts(array $notices): array {
 	return \array_column($notices, 'text');
+}
+
+
+/**
+ * Stop the clock of an app's database session at a chosen time.
+ *
+ * NOW() returns that time in every later statement of the session, in the UTC offset of the
+ * time, as in a session that the Db service has opened with that offset.
+ *
+ * @param  App  $app  App whose db service gets the time.
+ * @param  string  $time  Local time with its offset, like '2026-10-25 02:45:00 +02:00'.
+ * @return void
+ */
+function setClock(App $app, string $time): void {
+	$now = new \DateTimeImmutable($time);
+
+	$app->db->execute('SET SESSION time_zone = ?', [$now->format('P')]);
+	$app->db->execute('SET SESSION timestamp = ?', [$now->getTimestamp()]);
 }
 
 
@@ -230,32 +249,99 @@ test('expire() ends a current notice once', function () use ($db, $testApp): voi
 	$notices = new NoticeRepository($testApp->app());
 
 	check($notices->expire($id) === true, 'The first call did not end the notice');
-	check(row($db, $id)['ends_at'] !== null, 'ends_at was not set');
+	check(row($db, $id)['ended_at'] !== null, 'ended_at was not set');
 	check($notices->listActive(10) === [], 'The ended notice is still current');
 
-	// Move the end an hour back, so a second write would change the row. Without
+	// Move ended_at an hour back, so a second write would change the row. Without
 	// the guard, a write in the same second would leave it unchanged and report 0 rows.
 	$endedAt = at('-1 hour')->format('Y-m-d H:i:s');
-	$db->execute_query('UPDATE demoprov_notices SET ends_at = ? WHERE id = ?', [$endedAt, $id]);
+	$db->execute_query('UPDATE demoprov_notices SET ended_at = ? WHERE id = ?', [$endedAt, $id]);
 
 	check($notices->expire($id) === false, 'The second call ended it again');
-	check(row($db, $id)['ends_at'] === $endedAt, 'The second call changed ends_at');
+	check(row($db, $id)['ended_at'] === $endedAt, 'The second call changed ended_at');
 	check($notices->expire(999) === false, 'A missing notice was reported as ended');
 });
 
-test('expire() of an upcoming notice moves its start to its end, so it never shows', function () use ($db, $testApp): void {
+test('expire() leaves a notice whose scheduled end has passed unchanged', function () use ($db, $testApp): void {
 	emptyTable($db);
 
-	$id = fixture($db, 'upcoming', at('+1 hour'), at('+2 hours'));
-	$notices = new NoticeRepository($testApp->app());
+	$id = fixture($db, 'over', at('-2 hours'), at('-1 hour'));
 
+	check((new NoticeRepository($testApp->app()))->expire($id) === false, 'The notice was ended again');
+	check(row($db, $id)['ended_at'] === null, 'ended_at was set');
+});
+
+test('expire() of an upcoming notice keeps its scheduled times, and it is not shown when they come', function () use ($db, $testApp): void {
+	emptyTable($db);
+
+	$id = fixture($db, 'upcoming', new \DateTimeImmutable('2026-06-01 12:00:00'), new \DateTimeImmutable('2026-06-01 14:00:00'));
+	$app = $testApp->app();
+	$notices = new NoticeRepository($app);
+
+	setClock($app, '2026-06-01 11:00:00 +02:00');
 	check($notices->expire($id) === true, 'The upcoming notice was not ended');
-	check($notices->expire($id) === false, 'The second call ended it again');
+	check($notices->listNotEnded(10) === [], 'The ended notice is still upcoming');
 
 	$row = row($db, $id);
-	check($row['starts_at'] === $row['ends_at'], 'The window is not empty: ' . $row['starts_at'] . ' to ' . $row['ends_at']);
-	check($row['ends_at'] <= at('+1 minute')->format('Y-m-d H:i:s'), 'ends_at is not now: ' . $row['ends_at']);
-	check($notices->listNotEnded(10) === [], 'The ended notice is still upcoming');
+	check($row['ended_at'] === '2026-06-01 11:00:00', 'ended_at is not now: ' . \json_encode($row['ended_at']));
+	check($row['starts_at'] === '2026-06-01 12:00:00' && $row['ends_at'] === '2026-06-01 14:00:00', 'The scheduled times changed: ' . $row['starts_at'] . ' to ' . $row['ends_at']);
+
+	setClock($app, '2026-06-01 13:00:00 +02:00');
+	check($notices->listActive(10) === [], 'The ended notice became current');
+	check($notices->expire($id) === false, 'The second call ended it again');
+});
+
+test('An ended notice stays ended in the hour that repeats when daylight saving time ends', function () use ($db, $testApp): void {
+	emptyTable($db);
+
+	$current = fixture($db, 'current', new \DateTimeImmutable('2026-10-25 01:00:00'), null);
+	$upcoming = fixture($db, 'upcoming', new \DateTimeImmutable('2026-10-25 12:00:00'), null);
+	$app = $testApp->app();
+	$notices = new NoticeRepository($app);
+
+	setClock($app, '2026-10-25 02:45:00 +02:00');
+	check($notices->expire($current) === true && $notices->expire($upcoming) === true, 'The first calls did not end the notices');
+
+	// 25 minutes later, and by the local time 35 minutes earlier.
+	setClock($app, '2026-10-25 02:10:00 +01:00');
+	check($notices->listActive(10) === [], 'Current again: ' . \implode(', ', texts($notices->listActive(10))));
+	check($notices->listNotEnded(10) === [], 'Not ended any more: ' . \implode(', ', texts($notices->listNotEnded(10))));
+	check($notices->expire($current) === false && $notices->expire($upcoming) === false, 'A second call ended a notice again');
+});
+
+test('An ended notice stays ended for a session with an earlier UTC offset', function () use ($db, $testApp): void {
+	emptyTable($db);
+
+	$id = fixture($db, 'current', new \DateTimeImmutable('2026-03-28 12:00:00'), null);
+
+	// The connection of a long-running process, open since before daylight saving time began.
+	$old = $testApp->app();
+	setClock($old, '2026-03-30 11:30:00 +01:00');
+
+	$new = $testApp->app();
+	setClock($new, '2026-03-30 12:00:00 +02:00');
+
+	check((new NoticeRepository($new))->expire($id) === true, 'The first call did not end the notice');
+	check((new NoticeRepository($old))->listActive(10) === [], 'The notice is still current for the other session');
+	check((new NoticeRepository($old))->expire($id) === false, 'The other session ended it again');
+});
+
+test('Of two calls on either side of a second, one ends the notice, also when the later one gets the row first', function () use ($db, $testApp): void {
+	emptyTable($db);
+
+	$id = fixture($db, 'current', new \DateTimeImmutable('2026-06-01 12:00:00'), null);
+
+	// NOW() is fixed when a statement starts, so a call that waits for the row still has the
+	// time from before the call that it waits for.
+	$waiting = $testApp->app();
+	setClock($waiting, '2026-06-02 12:00:00 +02:00');
+
+	$later = $testApp->app();
+	setClock($later, '2026-06-02 12:00:01 +02:00');
+
+	check((new NoticeRepository($later))->expire($id) === true, 'The call that got the row first did not end the notice');
+	check((new NoticeRepository($waiting))->expire($id) === false, 'The call that waited ended it again');
+	check(row($db, $id)['ended_at'] === '2026-06-02 12:00:01', 'The call that waited changed ended_at');
 });
 
 test('The schema refuses a level that is not exactly info or warning, and an end before the start', function () use ($db): void {

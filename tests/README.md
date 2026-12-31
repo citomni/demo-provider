@@ -51,7 +51,7 @@ The suites load other packages, citomni/kernel included, only from the directory
 
 - Utils: isolated, called directly.
 - Policies, Support classes, cfg checks, and argument guards that must fail before persistence: isolated, with an app that has no database, so any access to one fails the case. That is a `TestApp` without citomni/infrastructure among its providers. When a layer below rejects the same input with the same exception, also check where it was thrown, or the case passes without the guard it is about.
-- Time: pass the current time to a Policy and choose it in the case. Code that reads the clock itself gets times relative to now, and a timezone with daylight saving, so the conversions are exercised.
+- Time: pass the current time to a Policy and choose it in the case. Code that reads the clock itself gets times relative to now, and a timezone with daylight saving, so the conversions are exercised. A case about a certain moment for `NOW()`, such as a change of daylight saving time, sets `time_zone` and `timestamp` for the database session of the app, as `setClock()` in `notices/database.php` does.
 - Repositories and Operations: database suites with the real Db service, because the SQL and the schema are the contract.
 - A race: deterministically, with a competing write at a known point. Real multi-process races are optional checks, run only with `CITOMNI_TEST_PARALLEL=1` and reported as `SKIP` otherwise. [citomni/demo-app](https://github.com/citomni/demo-app) has both kinds.
 - Controllers: over HTTP, in a web server that `TestApp` starts, as `notice-management/run.php` does.
