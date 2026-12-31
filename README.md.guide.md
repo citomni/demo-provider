@@ -138,13 +138,13 @@ Placeholder names; replace them with the real ones, and leave out the sections w
 
 ## What this package owns
 
-- **<Decision or invariant>.** <Its extent.>
+- **<A decision or an invariant, by name>.** <Its extent, and the class or table that has it.>
 
 ---
 
 ## What this package does not own
 
-- **<Responsibility>.** <Its owner.>
+- **<A responsibility that a reader could look for here, by name>.** <Its owner, by name.>
 
 ---
 
@@ -182,7 +182,7 @@ Placeholder names; replace them with the real ones, and leave out the sections w
 php tests/run.php
 ```
 
-<What the suites need.> [`tests/README.md`](tests/README.md) has the rules.
+<What the suites need, such as a database server.> [`tests/README.md`](tests/README.md) has the rules.
 
 ---
 
@@ -206,16 +206,18 @@ The package follows the [CitOmni Coding & Documentation Conventions](https://git
 
 ## Author
 
-Developed by <author>. Copyright (c) <year>-present <rights holder>.
+Developed by <the author, by name>. Copyright (c) <the year, in digits>-present <the rights holder, by name>.
 
 ---
 
-CitOmni - low overhead, high performance, ready for anything.
+<The closing line, when the Composer name starts with citomni/: CitOmni - low overhead, high performance, ready for anything.>
 ````
 
+- GitHub leaves out a text that it can read as an HTML tag, such as `<Its owner.>`. Each text in angle brackets in the pattern has a character that no tag has at that place, such as a comma after a word, so one that you have forgotten shows on the page.
 - The rights holder and the year are those of `LICENSE`.
-- A proprietary package leaves out the closing line, which is that of the CitOmni project, and has this text under License instead:
+- Every package whose Composer name starts with `citomni/` has the closing line, whatever its license. No other package has it.
+- A proprietary package has this text under License instead:
 
   ```markdown
-  **Vendor Package** is proprietary software of **<rights holder>**. All rights reserved. Use is subject to the terms in [LICENSE](LICENSE) and [NOTICE](NOTICE).
+  **Vendor Package** is proprietary software of **<the rights holder, by name>**. All rights reserved. Use is subject to the terms in [LICENSE](LICENSE) and [NOTICE](NOTICE).
   ```
