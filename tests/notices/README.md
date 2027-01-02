@@ -1,6 +1,6 @@
 # Notices suite
 
-Checks for the site notices feature: `\CitOmni\DemoProvider\Util\Moment`, `\CitOmni\DemoProvider\Policy\SchedulingPolicy`, `\CitOmni\DemoProvider\Service\Notices`, `\CitOmni\DemoProvider\Repository\NoticeRepository` and `\CitOmni\DemoProvider\Operation\ScheduleNotice`. They run on the real `App`, which [`TestApp`](https://github.com/citomni/testing#testapp) makes with the Registry of this package, and without Composer's autoloader. The suite has two entry points, which `tests/run.php` runs as separate executions.
+Checks for the site notices feature: `\CitOmni\DemoProvider\Policy\SchedulingPolicy`, `\CitOmni\DemoProvider\Service\Notices`, `\CitOmni\DemoProvider\Repository\NoticeRepository` and `\CitOmni\DemoProvider\Operation\ScheduleNotice`. They run on the real `App`, which [`TestApp`](https://github.com/citomni/testing#testapp) makes with the Registry of this package, and without Composer's autoloader. The suite has two entry points, which `tests/run.php` runs as separate executions.
 
 | Entry point | Needs |
 |---|---|
@@ -21,7 +21,7 @@ php tests/notices/database.php
 Expected results, in that order:
 
 ```
-14 passed, 0 failed
+12 passed, 0 failed
 14 passed, 0 failed
 ```
 
@@ -47,8 +47,6 @@ Fixtures are inserted on the connection of the test database, past the code unde
 
 | Check | Covers |
 |---|---|
-| Moment::iso() writes a stored moment with the Z of UTC, and null as null | The form in the JSON answers |
-| Moment::iso() refuses a text that is no stored moment | An empty text, a date alone, a time that has the form already, and 30 February, 24:00 and the zero date, which PHP would turn into another day |
 | SchedulingPolicy allows a notice with or without an end | No end, a future window, a start in the past |
 | SchedulingPolicy refuses an empty or too long text | `text_empty`, `text_too_long`; the limit counts characters |
 | SchedulingPolicy refuses a start beyond max_lead_days with starts_too_late | The limit is inclusive |

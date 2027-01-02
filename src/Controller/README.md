@@ -73,7 +73,7 @@ public const array ROUTES_HTTP = [
 - Changing an existing public or protected method from `void` to `never` is a breaking change of the package's API, because a subclass that overrides it with `void` no longer loads. Leave it `void` when you only align the code, and say so.
 - `jsonStatus()` instead of `json()` when the status must differ from 200; `jsonProblem()` for problem responses.
 - A JSON answer picks the fields it publishes by name. Never pass Repository rows through unchanged: a column added for an HTML page would reach the wire.
-- A moment in a JSON answer states its zone, such as `2026-12-24T07:00:00Z`, as [`Moment::iso()`](../Util/Moment.php) writes it. A template gets the string of the column and shows it with `$dt()`.
+- A moment in a JSON answer states its zone, such as `2026-12-24T07:00:00Z`, as `Moment::iso()` of citomni/kernel writes it. A template gets the string of the column and shows it with `$dt()`.
 - Error pages: `$this->app->errorHandler->httpError(404, [...])` logs, renders the page and ends the request. It is typed `never`, so no `return;` follows it.
 - A `.json` action answers JSON also when it fails: `jsonProblem()`, not `httpError()`, which gives a browser, curl and a plain `fetch()` an HTML page. A `.txt` action fails with `text(..., $status)`.
 - A page that posts with `fetch()` sends its form as `FormData`, so the fields of `$csrfField()` and `$captchaField()` reach `csrf->verify()` and `captcha->verify()` unchanged, and its action answers JSON.

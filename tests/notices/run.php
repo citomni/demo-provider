@@ -21,14 +21,13 @@ use CitOmni\DemoProvider\Exception\NoticeConfigException;
 use CitOmni\DemoProvider\Operation\ScheduleNotice;
 use CitOmni\DemoProvider\Policy\SchedulingPolicy;
 use CitOmni\DemoProvider\Repository\NoticeRepository;
-use CitOmni\DemoProvider\Util\Moment;
 use CitOmni\Testing\TempDir;
 use CitOmni\Testing\TestApp;
 
 /*
- * Isolated suite for site notices: Moment, the decisions of SchedulingPolicy,
- * the cfg checks of the notices service, the argument guards of NoticeRepository,
- * and ScheduleNotice up to the point where it would write.
+ * Isolated suite for site notices: the decisions of SchedulingPolicy, the cfg checks
+ * of the notices service, the argument guards of NoticeRepository, and ScheduleNotice
+ * up to the point where it would write.
  *
  * The app has this package as its only provider, so it has no db service. Code that
  * reached the database would throw "Unknown app component: app->db" instead of the
@@ -87,22 +86,7 @@ function at(string $time): \DateTimeImmutable {
 }
 
 
-// -- 1. Moment ---------------------------------------------------
-
-test('Moment::iso() writes a stored moment with the Z of UTC, and null as null', function (): void {
-	check(Moment::iso('2026-12-24 07:00:00') === '2026-12-24T07:00:00Z', 'Got: ' . Moment::iso('2026-12-24 07:00:00'));
-	check(Moment::iso(null) === null, 'null became a time');
-});
-
-test('Moment::iso() refuses a text that is no stored moment', function (): void {
-	// PHP reads the first two as now and as midnight, and the last three as a time on another day.
-	foreach (['', '2026-12-24', '2026-12-24T07:00:00Z', '2026-02-30 07:00:00', '2026-12-24 24:00:00', '0000-00-00 00:00:00'] as $text) {
-		throws(\InvalidArgumentException::class, static fn() => Moment::iso($text));
-	}
-});
-
-
-// -- 2. SchedulingPolicy -----------------------------------------
+// -- 1. SchedulingPolicy -----------------------------------------
 // The reason codes are compared as strings on purpose: They are public values, so a renamed
 // code must fail here.
 
@@ -162,7 +146,7 @@ test('SchedulingPolicy reads the lead limit from cfg demo_provider.notices.max_l
 });
 
 
-// -- 3. Notices service ------------------------------------------
+// -- 2. Notices service ------------------------------------------
 
 test('The notices service rejects an invalid max_visible before it reaches the database', function () use ($testApp): void {
 	foreach ([0, '3', null] as $value) {
@@ -172,7 +156,7 @@ test('The notices service rejects an invalid max_visible before it reaches the d
 });
 
 
-// -- 4. NoticeRepository guards ----------------------------------
+// -- 3. NoticeRepository guards ----------------------------------
 
 test('NoticeRepository rejects ids and limits below 1 before it reaches the database', function () use ($testApp): void {
 	$notices = new NoticeRepository($testApp->app());
@@ -193,7 +177,7 @@ test('NoticeRepository rejects an empty or too long text before it reaches the d
 });
 
 
-// -- 5. ScheduleNotice -------------------------------------------
+// -- 4. ScheduleNotice -------------------------------------------
 // The cases use times relative to the real clock, because the Operation reads the clock
 // itself.
 

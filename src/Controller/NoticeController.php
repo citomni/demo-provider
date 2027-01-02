@@ -15,8 +15,8 @@ declare(strict_types=1);
 
 namespace CitOmni\DemoProvider\Controller;
 
-use CitOmni\DemoProvider\Util\Moment;
 use CitOmni\Kernel\Controller\BaseController;
+use CitOmni\Kernel\Util\Moment;
 
 
 /**

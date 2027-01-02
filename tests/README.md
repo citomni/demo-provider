@@ -79,6 +79,6 @@ The suites load other packages, citomni/kernel included, only from the directory
 - [`notice-management/run.php`](notice-management/run.php): the ids that a Controller takes from its routes, over HTTP on the real `App`, without a database.
 - [`notice-management/database.php`](notice-management/database.php): a form over HTTP, with its session and its CSRF token, from the typed local time to the moment that the table holds and the page shows.
 - [`notice-commands/database.php`](notice-commands/database.php): two Commands, each run in a process of its own through a worker.
-- [`notices/run.php`](notices/run.php): a Util, a Policy with a chosen time, cfg checks, argument guards, and an Operation up to the point where it would write, all isolated.
+- [`notices/run.php`](notices/run.php): a Policy with a chosen time, cfg checks, argument guards, and an Operation up to the point where it would write, all isolated.
 - [`notices/database.php`](notices/database.php): a Repository, a Service and an Operation on the real schema.
 - [`migrations/database.php`](migrations/database.php): a migration that changes rows, on rows from before it.

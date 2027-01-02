@@ -179,8 +179,8 @@ Section dividers mark structure, not length: groups of members with different ro
 - PHP's own functions are right for a stored moment, and wrong for what a person reads or types and for which day it is: `\date('Y-m-d')` gives yesterday for the first hour or two of a day in Denmark. Use `\CitOmni\Kernel\Support\LocalTime` for these: `today()`, `parse()` for a typed time and `toInput()` for the value of a form field.
 - A column whose name ends in `_local` holds a local time as it was typed, such as when a concert begins, and a `date` column holds a day. No layer converts them, and their now is `LocalTime::nowLocal()` and `LocalTime::today()`.
 - A moment goes through the layers as the string of its column, or as the `\DateTimeImmutable` that `LocalTime` has made of a typed time. The Repository converts such an object to UTC, and a template or the text of a Command shows a stored moment in local time.
-- A moment that leaves the app states its zone, such as `2026-12-24T07:00:00Z` in the JSON of a route or a Command, because the string of a column does not say that it is in UTC.
-- The rule needs citomni/kernel 1.0.3.3, citomni/infrastructure 1.0.1.8 and citomni/http 1.0.6.4, and the error log of citomni/cli is in UTC from 1.0.1.2. The [guide for `composer.json`](../composer.json.guide.md) says where the package states that.
+- A moment that leaves the app states its zone, such as `2026-12-24T07:00:00Z` in the JSON of a route or a Command, because the string of a column does not say that it is in UTC. `\CitOmni\Kernel\Util\Moment::iso()` writes it.
+- The rule needs citomni/kernel 1.0.3.3, citomni/infrastructure 1.0.1.8 and citomni/http 1.0.6.4, `Moment` needs citomni/kernel 1.0.3.4, and the error log of citomni/cli is in UTC from 1.0.1.2. The [guide for `composer.json`](../composer.json.guide.md) says where the package states that.
 
 ## Failures
 

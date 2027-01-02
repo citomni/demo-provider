@@ -131,7 +131,7 @@ The package requires citomni/infrastructure, whose `db` service stores the notic
 
 ## Requirements
 
-- PHP, `ext-mbstring` and `citomni/infrastructure`, in the versions that `composer.json` requires
+- PHP, `ext-mbstring`, `citomni/infrastructure` and `citomni/kernel`, in the versions that `composer.json` requires
 - `citomni/http`, `citomni/cli`, or both, for the modes in which the app uses notices
 - MySQL 8.0.16+ or MariaDB 10.6+. Older releases of MySQL parse the check constraints of the schema and ignore them.
 
@@ -441,7 +441,7 @@ The feature runs through every layer that it needs, so it is also the worked exa
 | Read API | `src/Service/Notices.php`, the `notices` service |
 | Workflow | `src/Operation/ScheduleNotice.php`, `src/Policy/SchedulingPolicy.php` |
 | Persistence | `src/Repository/NoticeRepository.php`, `sql/citomni_demo-provider.sql`, `sql/migrations/` |
-| Values and helpers | `src/Enum/NoticeLevel.php`, `src/Util/Moment.php`, `src/Exception/NoticeConfigException.php` |
+| Values and exceptions | `src/Enum/NoticeLevel.php`, `src/Exception/NoticeConfigException.php` |
 | Presentation | `templates/partials/` for host layouts, `templates/public/` for the package's own page, `language/da/notices.php`, `language/en/notices.php` |
 | Tests | `tests/notices/`, `tests/notice-management/`, `tests/notice-commands/`, `tests/migrations/` |
 

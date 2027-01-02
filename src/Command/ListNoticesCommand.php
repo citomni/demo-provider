@@ -16,9 +16,9 @@ declare(strict_types=1);
 namespace CitOmni\DemoProvider\Command;
 
 use CitOmni\DemoProvider\Repository\NoticeRepository;
-use CitOmni\DemoProvider\Util\Moment;
 use CitOmni\Kernel\Command\BaseCommand;
 use CitOmni\Kernel\Support\LocalTime;
+use CitOmni\Kernel\Util\Moment;
 
 
 /**

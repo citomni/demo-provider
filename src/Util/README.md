@@ -12,9 +12,9 @@ A Util holds pure functions: the same arguments always give the same result. No 
 
 ## Example
 
-[`Moment.php`](Moment.php): `iso()` writes a stored moment for a program, as `2026-12-24T07:00:00Z`. Util, not Support, because a stored moment is in UTC in every app, so the function needs neither cfg nor the clock. The Controller and the Commands share it, so a moment has the same form in every JSON answer of the package.
+This package has no Util. Its Controller and its Commands use [`Moment`](https://github.com/citomni/kernel/blob/main/src/Util/Moment.php) of citomni/kernel, which is one: `iso()` writes a stored moment for a program, as `2026-12-24T07:00:00Z`. Util, not Support, because a stored moment is in UTC in every app, so the function needs neither cfg nor the clock. A moment has the same form in the JSON of every package because all of them leave it to this class, so never write one of your own for it.
 
-Tests: [`tests/notices/run.php`](../../tests/notices/run.php).
+Tests: [`tests/moment/run.php`](https://github.com/citomni/kernel/blob/main/tests/moment/run.php) of citomni/kernel, isolated.
 
 ## Pattern
 

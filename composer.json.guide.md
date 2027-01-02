@@ -19,4 +19,4 @@ An app with [working copies](https://github.com/citomni/demo-app/blob/main/compo
 
 ## Example
 
-[`composer.json`](composer.json) of this package. citomni/http and citomni/cli are in `suggest` and `conflict`, because the package works in an app that has only one of them.
+[`composer.json`](composer.json) of this package. citomni/http and citomni/cli are in `suggest` and `conflict`, because the package works in an app that has only one of them. citomni/kernel is in `require`, although citomni/infrastructure requires it as well: The code of this package uses `Moment`, and no constraint of another package promises a release that has it.

@@ -37,7 +37,7 @@ A provider package keeps its Commands in `src/Command/`, directly under `src/`. 
 ## Output and exit codes
 
 - `stdout()` for normal output and machine-readable payloads. `stderr()`, `warning()` and `error()` for diagnostics and failures. `success()` and `info()` for human-readable status lines.
-- Show a moment in the local time of the app in the output for a person, and with its zone in the JSON, such as `2026-12-24T07:00:00Z`. Read a typed time with `LocalTime::parse()` of citomni/kernel.
+- Show a moment in the local time of the app in the output for a person, and with its zone in the JSON, such as `2026-12-24T07:00:00Z`, as `Moment::iso()` of citomni/kernel writes it. Read a typed time with `LocalTime::parse()` of citomni/kernel.
 - Offer `--json` when the Command is useful in automation. With it, every outcome that ends in `SUCCESS` or `FAILURE` writes exactly one JSON document with `stdout()`, and nothing else goes to stdout; warnings go to stderr. Encode with `\JSON_THROW_ON_ERROR`, so a payload that cannot be encoded fails instead of printing nothing.
 - The document is an envelope, the same as the success answer of a JSON route: `{"ok": true, "result": ...}` on success, `{"ok": false, "result": ...}` when the domain layer returned a refusal, and `{"ok": false, "error": "..."}` when the Command fails without a result, such as a caught exception. `ok` is true exactly when the exit code is `SUCCESS`.
 - A usage error writes no JSON, whether the parser or the Command finds it: the message goes to stderr and the exit code is `USAGE`, so scripts check the exit code first.
