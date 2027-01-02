@@ -16,7 +16,9 @@ declare(strict_types=1);
 namespace CitOmni\DemoProvider\Command;
 
 use CitOmni\DemoProvider\Repository\NoticeRepository;
+use CitOmni\DemoProvider\Util\Moment;
 use CitOmni\Kernel\Command\BaseCommand;
+use CitOmni\Kernel\Support\LocalTime;
 
 
 /**
@@ -63,9 +65,11 @@ class ListNoticesCommand extends BaseCommand {
 	 *
 	 * Behavior:
 	 * - With --json: One JSON line on stdout with ok true and the rows as result, also when
-	 *   there are none. A usage error writes no JSON.
-	 * - Otherwise one line per row: id, current or upcoming, level, start, end and text, with
-	 *   "until ended" for a notice without an end. A message instead when there are none.
+	 *   there are none. The times state their timezone, as 2026-12-24T07:00:00Z. A usage error
+	 *   writes no JSON.
+	 * - Otherwise one line per row: id, current or upcoming, level, start, end and text, with the
+	 *   times in the app's local time and "until ended" for a notice without an end. A message
+	 *   instead when there are none.
 	 * - Exit code 0, or 2 when --limit is below 1.
 	 *
 	 * @return int  Process exit code.
@@ -83,9 +87,17 @@ class ListNoticesCommand extends BaseCommand {
 		$notices = (new NoticeRepository($this->app))->listNotEnded($limit);
 
 		if ($this->getBool('json')) {
+			$result = [];
+
+			foreach ($notices as $notice) {
+				$notice['starts_at'] = Moment::iso($notice['starts_at']);
+				$notice['ends_at'] = Moment::iso($notice['ends_at']);
+				$result[] = $notice;
+			}
+
 			$this->stdout(\json_encode([
 				'ok'     => true,
-				'result' => $notices,
+				'result' => $result,
 			], \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR));
 
 			return self::SUCCESS;
@@ -97,19 +109,33 @@ class ListNoticesCommand extends BaseCommand {
 			return self::SUCCESS;
 		}
 
+		$zone = (new LocalTime($this->app))->now()->getTimezone();
+
 		foreach ($notices as $notice) {
 			$this->stdout(\sprintf(
 				'%5d  %-8s  %-7s  %s -> %-19s  %s',
 				$notice['id'],
 				$notice['current'] ? 'current' : 'upcoming',
 				$notice['level'],
-				$notice['starts_at'],
-				$notice['ends_at'] ?? 'until ended',
+				self::local($notice['starts_at'], $zone),
+				$notice['ends_at'] === null ? 'until ended' : self::local($notice['ends_at'], $zone),
 				$notice['text']
 			));
 		}
 
 		return self::SUCCESS;
+	}
+
+
+	/**
+	 * Show a stored moment in local time.
+	 *
+	 * @param  string  $stored  Moment in UTC, as a datetime column returns it.
+	 * @param  \DateTimeZone  $zone  Timezone of the app.
+	 * @return string  LocalTime::FORMAT.
+	 */
+	private static function local(string $stored, \DateTimeZone $zone): string {
+		return (new \DateTimeImmutable($stored))->setTimezone($zone)->format(LocalTime::FORMAT);
 	}
 
 

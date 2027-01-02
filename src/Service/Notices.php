@@ -61,7 +61,7 @@ class Notices extends BaseService {
 	 * Typical usage:
 	 *   $notices = $this->app->notices->active();
 	 *
-	 * @return list<array{id:int,level:string,text:string,starts_at:string,ends_at:?string}>  Rows; level is a NoticeLevel value.
+	 * @return list<array{id:int,level:string,text:string,starts_at:string,ends_at:?string}>  Rows; level is a NoticeLevel value, and the times are 'Y-m-d H:i:s' in UTC.
 	 * @see \CitOmni\DemoProvider\Repository\NoticeRepository::listActive()  Which notices are current, and their order.
 	 */
 	public function active(): array {

@@ -12,7 +12,9 @@ A Util holds pure functions: the same arguments always give the same result. No 
 
 ## Example
 
-This package has no Util. Its one helper reads cfg and the clock, so it is the Support class `LocalTime`. [citomni/demo-app](https://github.com/citomni/demo-app) has Utils with their tests.
+[`Moment.php`](Moment.php): `iso()` writes a stored moment for a program, as `2026-12-24T07:00:00Z`. Util, not Support, because a stored moment is in UTC in every app, so the function needs neither cfg nor the clock. The Controller and the Commands share it, so a moment has the same form in every JSON answer of the package.
+
+Tests: [`tests/notices/run.php`](../../tests/notices/run.php).
 
 ## Pattern
 

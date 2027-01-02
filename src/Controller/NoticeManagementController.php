@@ -19,9 +19,9 @@ use CitOmni\DemoProvider\Enum\NoticeLevel;
 use CitOmni\DemoProvider\Operation\ScheduleNotice;
 use CitOmni\DemoProvider\Policy\SchedulingPolicy;
 use CitOmni\DemoProvider\Repository\NoticeRepository;
-use CitOmni\DemoProvider\Support\LocalTime;
 use CitOmni\Http\Util\PositiveInt;
 use CitOmni\Kernel\Controller\BaseController;
+use CitOmni\Kernel\Support\LocalTime;
 
 
 /**

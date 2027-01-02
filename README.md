@@ -161,7 +161,7 @@ The package requires citomni/infrastructure, whose `db` service stores the notic
    mysql -u root -p citomni < vendor/citomni/demo-provider/sql/citomni_demo-provider.sql
    ```
 
-   A database that has the table already takes the migrations that it lacks from `vendor/citomni/demo-provider/sql/migrations/` instead, in name order.
+   A database that has the table already takes the migrations that it lacks from `vendor/citomni/demo-provider/sql/migrations/` instead, in name order. The comment at the top of each says which databases need it, and when to run it.
 
 [citomni/demo-app](https://github.com/citomni/demo-app) has every step in place.
 
@@ -178,7 +178,7 @@ php bin/citomni notice:list
 
 ```text
 Notice 1 scheduled.
-    1  current   warning  2026-12-30 21:07:30 -> until ended          Planned maintenance tonight 22-23.
+    1  current   warning  2027-01-02 11:46:23 -> until ended          Planned maintenance tonight 22-23.
 ```
 
 Include the notices in a layout of the app, and every page with that layout shows the notice:
@@ -243,7 +243,7 @@ A start in the past is no error: The notice is current at once. The text is stor
 
 ### Commands
 
-`--starts` and `--ends` take a local time in the time zone of cfg `locale.timezone`: `YYYY-MM-DD HH:MM` or `YYYY-MM-DD HH:MM:SS`, with a space or a `T` between the date and the time. Everything else is a usage error, including an offset such as `Z`, an impossible date, and a time that the change to daylight saving time skips. Without `--starts`, a notice starts at once; without `--ends`, it has no end. `--dry-run` applies the rules and stores nothing. `--help` after a command lists its options.
+`--starts` and `--ends` take a local time in the time zone of cfg `locale.timezone`: `YYYY-MM-DD HH:MM` or `YYYY-MM-DD HH:MM:SS`, with a space or a `T` between the date and the time. Everything else is a usage error, including an offset such as `Z`, an impossible date, and a time that the change to daylight saving time skips. A time in the hour that comes twice when daylight saving time ends is the first of the two moments. Without `--starts`, a notice starts at once; without `--ends`, it has no end. `--dry-run` applies the rules and stores nothing. `--help` after a command lists its options.
 
 | Command | Exit code 0 | Exit code 1 | Exit code 2 |
 |---|---|---|---|
@@ -251,7 +251,7 @@ A start in the past is no error: The notice is current at once. The text is stor
 | `notice:expire <id>` | This run ended the notice | The notice does not exist or has already ended | Invalid usage |
 | `notice:list` | The list is printed, also when it is empty | - | Invalid usage |
 
-An uncaught exception, such as that of a failed database connection, ends a command with exit code 1 as well. `notice:schedule` and `notice:list` take `--json`, which separates the two: A refusal writes one JSON document to stdout, and an exception writes none.
+An uncaught exception, such as that of a failed database connection, ends a command with exit code 1 as well. `notice:schedule` and `notice:list` take `--json`, which separates the two: A refusal writes one JSON document to stdout, and an exception writes none. The text shows a time in the same zone as `--starts` takes it, and the JSON in UTC, such as `2026-12-24T07:00:00Z`.
 
 ### The management page
 
@@ -284,7 +284,7 @@ To show the page in the layout of the app, give the route a template of the app 
 $notices = $this->app->notices->active();
 ```
 
-The result is a list with the newest start first, of at most `max_visible` rows:
+The result is a list with the newest start first, of at most `max_visible` rows, whose times are in UTC:
 
 ```php
 [
@@ -292,13 +292,13 @@ The result is a list with the newest start first, of at most `max_visible` rows:
 		'id'        => 1,
 		'level'     => 'warning',
 		'text'      => 'Planned maintenance tonight 22-23.',
-		'starts_at' => '2026-12-30 21:07:30',
+		'starts_at' => '2027-01-02 10:46:23',
 		'ends_at'   => null,
 	],
 ]
 ```
 
-`GET /notices.json` answers with the same rows as `{"ok":true,"result":[...]}`. Every call reads the database, so a change shows in the next call.
+`GET /notices.json` answers with the same rows as `{"ok":true,"result":[...]}`, and writes a time as `2026-12-24T07:00:00Z`, which says that it is in UTC. Every call reads the database, so a change shows in the next call.
 
 ### Scheduling a notice
 
@@ -329,7 +329,7 @@ A refusal is a result and not an exception:
 
 The scheduling rules use the clock of PHP, and the state of a notice the clock of the database. When the two run on different machines, a notice that starts at once becomes current when the clock of the database reaches its start.
 
-Times are stored as local times without an offset, in the time zone of cfg `locale.timezone`. They compare correctly with the clock of the database only when the database session uses the same zone. By default, citomni/infrastructure gives the session the UTC offset that this zone has when the connection opens; [Limitations](#limitations) says what follows from that. An app that sets cfg `db.timezone` must set it to the zone of `locale.timezone`; otherwise every scheduled notice starts and ends too early or too late, by the difference between the two zones.
+Both clocks are in UTC, and so are the times in the table, so a notice starts and ends at the same moment whatever the clocks on the wall do. Cfg `locale.timezone` is the zone in which the management page and the commands read and show times. Another zone there changes how the scheduled times are shown, and moves none of them. [Time](https://github.com/citomni/kernel#time) in citomni/kernel has the rule behind this.
 
 ---
 
@@ -395,8 +395,7 @@ The last column is `Handler_read_next` for the index and `Handler_read_rnd_next`
 - **Every visitor sees the same notices.** `include` selects the pages that show notices, not the notices that a page shows.
 - **A text is plain and in one language.** It holds no links or markup, and the language of the app does not change it.
 - **Nothing records who scheduled or ended a notice.**
-- **The hour that repeats when daylight saving time ends is ambiguous.** A start or an end in it denotes two moments, and takes effect at both. A notice that ends at 02:45 is current again from 02:00 to 02:45 in the second pass of that hour, unless someone ended it before its end.
-- **A connection keeps the UTC offset that it opened with.** A process that keeps its connection across a change of daylight saving time, such as a CLI command that runs for days, judges the start and the end of a notice by the earlier offset until it connects again. This holds while cfg `db.timezone` is unset. A session with a named zone there, such as `Europe/Copenhagen`, follows the change, but the database server must have its time zone tables loaded, or the connection fails.
+- **No one can type a time in the second pass of the hour that comes twice** when daylight saving time ends, neither on the management page nor in a command, because it is read as the first. PHP code can schedule a notice there, because it gives the moment as an object.
 
 ---
 
@@ -405,9 +404,9 @@ The last column is `Handler_read_next` for the index and `Handler_read_rnd_next`
 | Symptom | Cause and remedy |
 |---|---|
 | `Unknown app component: app->db` | The Registry of citomni/infrastructure is missing in `config/providers.php`. |
-| `notice:schedule` succeeds, but `notice:list` shows the notice as `upcoming`, and no page shows it | cfg `db.timezone` differs from `locale.timezone`; see [Two clocks](#two-clocks). |
 | `notice:list` shows a notice as `current`, but a page does not show it | The layout lacks the partial, `view.vars.site_notices` does not cover the page, or at least `max_visible` notices with a later start are current. |
 | After an update of the package, every page that `view.vars.site_notices` covers answers 500, and the log has `Unknown column` | The database lacks a migration. Step 4 of [Installation](#installation) says where they are. |
+| After an update of the packages of the app, the notices from before it are shown one or two hours off, or as far as the time zone of the app is from UTC | The database lacks the migration that gives their times in UTC. It is among the same files. |
 | A change in `config/` or an update of the package has no effect | The app runs on compiled caches. Run `php bin/citomni cache:warm` again; [Cache](src/Boot/README.md#cache) has the reason. |
 
 ---
@@ -418,7 +417,7 @@ The last column is `Handler_read_next` for the index and `Handler_read_rnd_next`
 php tests/run.php
 ```
 
-The suites run in the root of the package, which has no `vendor/`. They load the other packages, citomni/kernel and citomni/testing included, from the directory in the environment variable `CITOMNI_TEST_VENDOR`, such as the `vendor/` of an app. The database suite also needs a local MySQL or MariaDB server with the user `citomni_test`, and the password of that user in `CITOMNI_TEST_PASSWORD`. It creates and drops a database of its own. [`tests/README.md`](tests/README.md) has the details, and says what is skipped and what fails when something is missing.
+The suites run in the root of the package, which has no `vendor/`. They load the other packages, citomni/kernel and citomni/testing included, from the directory in the environment variable `CITOMNI_TEST_VENDOR`, such as the `vendor/` of an app. The database suites also need a local MySQL or MariaDB server with the user `citomni_test`, and the password of that user in `CITOMNI_TEST_PASSWORD`. Each creates and drops a database of its own. [`tests/README.md`](tests/README.md) has the details, and says what is skipped and what fails when something is missing.
 
 In an app that installs the package from a source checkout, `php tests/run.php citomni/demo-provider` runs the same suites with the packages of the app, and sets `CITOMNI_TEST_VENDOR` itself.
 
@@ -441,10 +440,10 @@ The feature runs through every layer that it needs, so it is also the worked exa
 | CLI | `src/Command/ScheduleNoticeCommand.php`, `ExpireNoticeCommand.php` and `ListNoticesCommand.php` |
 | Read API | `src/Service/Notices.php`, the `notices` service |
 | Workflow | `src/Operation/ScheduleNotice.php`, `src/Policy/SchedulingPolicy.php` |
-| Persistence | `src/Repository/NoticeRepository.php`, `sql/citomni_demo-provider.sql` |
-| Values and helpers | `src/Enum/NoticeLevel.php`, `src/Support/LocalTime.php`, `src/Exception/NoticeConfigException.php` |
+| Persistence | `src/Repository/NoticeRepository.php`, `sql/citomni_demo-provider.sql`, `sql/migrations/` |
+| Values and helpers | `src/Enum/NoticeLevel.php`, `src/Util/Moment.php`, `src/Exception/NoticeConfigException.php` |
 | Presentation | `templates/partials/` for host layouts, `templates/public/` for the package's own page, `language/da/notices.php`, `language/en/notices.php` |
-| Tests | `tests/notices/`, `tests/notice-management/` |
+| Tests | `tests/notices/`, `tests/notice-management/`, `tests/notice-commands/`, `tests/migrations/` |
 
 `ScheduleNotice` asks `SchedulingPolicy` for the reasons to refuse and stores the notice through `NoticeRepository`. The command and the management page call it and turn its result into output of their own: a line of text or JSON with an exit code, or a flash message and field errors with a redirect. Ending a notice is one guarded update without a decision before it, so both adapters call `NoticeRepository::expire()` directly, and no Operation stands in between.
 

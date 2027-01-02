@@ -28,10 +28,11 @@ use CitOmni\Kernel\Repository\BaseRepository;
  * Rules:
  * - A notice is current from starts_at until ends_at; a null ends_at means until it is ended.
  * - A notice with an ended_at has ended, whatever its other times say. Test ended_at for null
- *   only and never against the clock, because a local time can come twice.
+ *   only and never against the clock: NOW() is fixed when a statement starts, so one that waited
+ *   for the row can find an ended_at later than its own NOW().
  * - Judge now with the database clock, NOW().
  * - Format every stored time with toColumn().
- * - Return datetimes as 'Y-m-d H:i:s' strings.
+ * - Return datetimes as 'Y-m-d H:i:s' strings in UTC.
  */
 class NoticeRepository extends BaseRepository {
 
@@ -149,7 +150,7 @@ class NoticeRepository extends BaseRepository {
 	 * End one current or upcoming notice now.
 	 *
 	 * Stores that the notice was ended, so the ending is final: The notice never becomes current
-	 * or upcoming again, whatever the clock or the UTC offset of a later session is.
+	 * or upcoming again, whatever the clock says.
 	 *
 	 * Behavior:
 	 * - Returns true at most once for a notice, also under concurrent calls.
@@ -178,19 +179,13 @@ class NoticeRepository extends BaseRepository {
 
 
 	/**
-	 * Format a time as a local datetime in PHP's timezone.
-	 *
-	 * Notes:
-	 * - Assumes that the database session uses PHP's timezone, so a stored time compares
-	 *   correctly with NOW(). An app that sets cfg db.timezone must set the zone of
-	 *   locale.timezone.
+	 * Format a time as a datetime column holds it, in UTC.
 	 *
 	 * @param  \DateTimeImmutable  $time  Time in any timezone.
 	 * @return string  'Y-m-d H:i:s'.
-	 * @see \CitOmni\Infrastructure\Service\Db  How the session time zone is chosen.
 	 */
 	private static function toColumn(\DateTimeImmutable $time): string {
-		return $time->setTimezone(new \DateTimeZone(\date_default_timezone_get()))->format(self::DATETIME_FORMAT);
+		return $time->setTimezone(new \DateTimeZone('UTC'))->format(self::DATETIME_FORMAT);
 	}
 
 

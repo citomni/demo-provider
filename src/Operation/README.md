@@ -62,7 +62,7 @@ Simple persistence with no workflow goes from the adapter straight to a Reposito
 
 [`ScheduleNotice.php`](ScheduleNotice.php) is called by both `NoticeManagementController::schedule()` and `ScheduleNoticeCommand`:
 
-- `preflight()` returns `allowed`, the `reasons` and the notice as `execute()` would store it, with trimmed text and times in the app's timezone. It writes nothing; the command's `--dry-run` prints it.
+- `preflight()` returns `allowed`, the `reasons` and the notice as `execute()` would store it, with trimmed text and times in UTC. It writes nothing; the command's `--dry-run` prints it.
 - `execute()` asks `SchedulingPolicy` again, so it never relies on `preflight()`, and returns the same shape for every outcome: `status`, `notice_id` and `reasons`.
 - Expected outcomes are statuses. Repository and Db failures bubble.
 - Both take the current time from `LocalTime` and pass it to the Policy, which reads no clock itself.

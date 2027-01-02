@@ -173,6 +173,15 @@ Section dividers mark structure, not length: groups of members with different ro
 - Routes, commands, services and cfg are separate maps. Never put routes or commands in cfg.
 - In the Registry baselines, every key that holds a value gets a comment: what it controls, its unit when it has one, and the accepted values when the type does not make them obvious. An entry in another package's cfg structure, such as a template layer, a template variable or a job handler in `jobrunner.handlers`, gets one comment on what it provides. An override of another package's key does not repeat its meaning; a comment says why the package deviates when that is not evident.
 
+## Time
+
+- PHP and the session of the Db service run in UTC in every mode, and a `datetime` column holds a moment in UTC. Cfg `locale.timezone` is the zone in which people read and type times, and decides nothing about how a moment is stored. [Time](https://github.com/citomni/kernel#time) in citomni/kernel describes the rule, and [ADR 0007](https://github.com/citomni/docs/blob/main/decisions/0007-moments-in-utc.md) gives the reasons.
+- PHP's own functions are right for a stored moment, and wrong for what a person reads or types and for which day it is: `\date('Y-m-d')` gives yesterday for the first hour or two of a day in Denmark. Use `\CitOmni\Kernel\Support\LocalTime` for these: `today()`, `parse()` for a typed time and `toInput()` for the value of a form field.
+- A column whose name ends in `_local` holds a local time as it was typed, such as when a concert begins, and a `date` column holds a day. No layer converts them, and their now is `LocalTime::nowLocal()` and `LocalTime::today()`.
+- A moment goes through the layers as the string of its column, or as the `\DateTimeImmutable` that `LocalTime` has made of a typed time. The Repository converts such an object to UTC, and a template or the text of a Command shows a stored moment in local time.
+- A moment that leaves the app states its zone, such as `2026-12-24T07:00:00Z` in the JSON of a route or a Command, because the string of a column does not say that it is in UTC.
+- The rule needs citomni/kernel 1.0.3.3, citomni/infrastructure 1.0.1.8 and citomni/http 1.0.6.4, and the error log of citomni/cli is in UTC from 1.0.1.2. The [guide for `composer.json`](../composer.json.guide.md) says where the package states that.
+
 ## Failures
 
 - Fail fast. Let exceptions reach the global error handler, which logs and renders them.

@@ -18,8 +18,9 @@ namespace CitOmni\DemoProvider\Command;
 use CitOmni\DemoProvider\Enum\NoticeLevel;
 use CitOmni\DemoProvider\Operation\ScheduleNotice;
 use CitOmni\DemoProvider\Repository\NoticeRepository;
-use CitOmni\DemoProvider\Support\LocalTime;
+use CitOmni\DemoProvider\Util\Moment;
 use CitOmni\Kernel\Command\BaseCommand;
+use CitOmni\Kernel\Support\LocalTime;
 
 
 /**
@@ -97,11 +98,11 @@ class ScheduleNoticeCommand extends BaseCommand {
 	 * - Exit code 2 when --starts or --ends is not a valid local time. Nothing is stored.
 	 * - With --json: One JSON line on stdout with ok, which is true exactly when the exit code
 	 *   is 0, and result, which holds the result of ScheduleNotice, or with --dry-run its
-	 *   report. A usage error writes no JSON.
+	 *   report, whose times state their timezone. A usage error writes no JSON.
 	 *
 	 * @return int  Process exit code.
 	 * @see \CitOmni\DemoProvider\Operation\ScheduleNotice::execute()  The result behind the exit code and the JSON.
-	 * @see \CitOmni\DemoProvider\Support\LocalTime::parse()  The time forms that convert.
+	 * @see \CitOmni\Kernel\Support\LocalTime::parse()  The time forms that convert, and the moment that each means.
 	 */
 	protected function execute(): int {
 		$time = new LocalTime($this->app);
@@ -131,7 +132,7 @@ class ScheduleNoticeCommand extends BaseCommand {
 		$operation = new ScheduleNotice($this->app);
 
 		if ($this->getBool('dry-run')) {
-			return $this->report($operation->preflight($text, $level, $startsAt, $endsAt));
+			return $this->report($operation->preflight($text, $level, $startsAt, $endsAt), $startsAt, $endsAt);
 		}
 
 		$result = $operation->execute($text, $level, $startsAt, $endsAt);
@@ -164,13 +165,20 @@ class ScheduleNoticeCommand extends BaseCommand {
 	 * Behavior:
 	 * - Exit code 0 when the report allows the notice, 1 when it does not.
 	 * - With --json: One JSON line on stdout with ok, equal to allowed, and the report as result.
+	 *   Its times state their timezone, as 2026-12-24T07:00:00Z.
+	 * - Otherwise a person reads the times in the app's local time.
 	 *
 	 * @param  array{allowed:bool,reasons:list<string>,notice:array{level:string,text:string,starts_at:string,ends_at:?string}}  $report
+	 * @param  \DateTimeImmutable  $startsAt  Start in the report, in the app's timezone.
+	 * @param  \DateTimeImmutable|null  $endsAt  End in the report, in the app's timezone, or null for no end.
 	 * @return int  Process exit code.
 	 * @see \CitOmni\DemoProvider\Operation\ScheduleNotice::preflight()  The report.
 	 */
-	private function report(array $report): int {
+	private function report(array $report, \DateTimeImmutable $startsAt, ?\DateTimeImmutable $endsAt): int {
 		if ($this->getBool('json')) {
+			$report['notice']['starts_at'] = Moment::iso($report['notice']['starts_at']);
+			$report['notice']['ends_at'] = Moment::iso($report['notice']['ends_at']);
+
 			$this->stdout(\json_encode([
 				'ok'     => $report['allowed'],
 				'result' => $report,
@@ -185,10 +193,9 @@ class ScheduleNoticeCommand extends BaseCommand {
 			return self::FAILURE;
 		}
 
-		$notice = $report['notice'];
 		$this->info('Dry run. The notice would be scheduled:');
-		$this->stdout('  ' . $notice['level'] . ', from ' . $notice['starts_at'] . ' ' . ($notice['ends_at'] === null ? 'until ended' : 'to ' . $notice['ends_at']));
-		$this->stdout('  ' . $notice['text']);
+		$this->stdout('  ' . $report['notice']['level'] . ', from ' . $startsAt->format(LocalTime::FORMAT) . ' ' . ($endsAt === null ? 'until ended' : 'to ' . $endsAt->format(LocalTime::FORMAT)));
+		$this->stdout('  ' . $report['notice']['text']);
 
 		return self::SUCCESS;
 	}

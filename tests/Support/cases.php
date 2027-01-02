@@ -20,7 +20,13 @@ use CitOmni\DemoProvider\Tests\Support\CheckFailed;
 /*
  * Case runner of the suites, not a suite of its own. A suite installs its CLI guard and its error
  * handler, requires tests/autoload.php and then this file.
+ *
+ * Notes:
+ * - Puts PHP in UTC, as the kernel does when an app boots. TestApp leaves that to the suite, and
+ *   php.ini can name any timezone.
  */
+
+\date_default_timezone_set('UTC');
 
 $passed  = 0;
 $failed  = 0;

@@ -38,6 +38,7 @@ namespace CitOmni\DemoProvider\Tests;
 		$vendor = (string)\getenv('CITOMNI_TEST_VENDOR');
 		if ($vendor !== '') {
 			$roots += [
+				'CitOmni\\Cli\\'            => $vendor . '/citomni/cli/src/',
 				'CitOmni\\Http\\'           => $vendor . '/citomni/http/src/',
 				'CitOmni\\Infrastructure\\' => $vendor . '/citomni/infrastructure/src/',
 				'CitOmni\\Kernel\\'         => $vendor . '/citomni/kernel/src/',

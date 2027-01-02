@@ -18,8 +18,8 @@ namespace CitOmni\DemoProvider\Operation;
 use CitOmni\DemoProvider\Enum\NoticeLevel;
 use CitOmni\DemoProvider\Policy\SchedulingPolicy;
 use CitOmni\DemoProvider\Repository\NoticeRepository;
-use CitOmni\DemoProvider\Support\LocalTime;
 use CitOmni\Kernel\Operation\BaseOperation;
+use CitOmni\Kernel\Support\LocalTime;
 
 
 /**
@@ -48,8 +48,8 @@ class ScheduleNotice extends BaseOperation {
 	 *
 	 * Behavior:
 	 * - allowed is true when execute() would store the notice; reasons lists why not otherwise.
-	 * - notice is the notice as it would be stored: The text trimmed, the times in the app's
-	 *   timezone, formatted as LocalTime::FORMAT.
+	 * - notice is the notice as it would be stored: The text trimmed, the times in UTC, formatted
+	 *   as LocalTime::FORMAT.
 	 *
 	 * Notes:
 	 * - Both methods read the clock, so execute() may refuse what preflight() allowed a
@@ -65,7 +65,7 @@ class ScheduleNotice extends BaseOperation {
 	public function preflight(string $text, NoticeLevel $level, \DateTimeImmutable $startsAt, ?\DateTimeImmutable $endsAt): array {
 		$now = (new LocalTime($this->app))->now();
 		$reasons = (new SchedulingPolicy($this->app))->refusalReasons($text, $startsAt, $endsAt, $now);
-		$zone = $now->getTimezone();
+		$utc = new \DateTimeZone('UTC');
 
 		return [
 			'allowed' => $reasons === [],
@@ -73,8 +73,8 @@ class ScheduleNotice extends BaseOperation {
 			'notice'  => [
 				'level'     => $level->value,
 				'text'      => \trim($text),
-				'starts_at' => $startsAt->setTimezone($zone)->format(LocalTime::FORMAT),
-				'ends_at'   => $endsAt?->setTimezone($zone)->format(LocalTime::FORMAT),
+				'starts_at' => $startsAt->setTimezone($utc)->format(LocalTime::FORMAT),
+				'ends_at'   => $endsAt?->setTimezone($utc)->format(LocalTime::FORMAT),
 			],
 		];
 	}

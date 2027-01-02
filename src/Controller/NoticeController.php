@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace CitOmni\DemoProvider\Controller;
 
+use CitOmni\DemoProvider\Util\Moment;
 use CitOmni\Kernel\Controller\BaseController;
 
 
@@ -50,6 +51,7 @@ class NoticeController extends BaseController {
 	 * Behavior:
 	 * - 200 with {"ok": true, "result": [{id, level, text, starts_at, ends_at}, ...]}; an empty
 	 *   list when no notice is current.
+	 * - The times state their timezone, as 2026-12-24T07:00:00Z; ends_at is null without an end.
 	 *
 	 * @return void
 	 * @see \CitOmni\DemoProvider\Service\Notices::active()  Which notices are in result, and their order.
@@ -63,8 +65,8 @@ class NoticeController extends BaseController {
 				'id'        => $notice['id'],
 				'level'     => $notice['level'],
 				'text'      => $notice['text'],
-				'starts_at' => $notice['starts_at'],
-				'ends_at'   => $notice['ends_at'],
+				'starts_at' => Moment::iso($notice['starts_at']),
+				'ends_at'   => Moment::iso($notice['ends_at']),
 			];
 		}
 

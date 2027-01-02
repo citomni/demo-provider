@@ -58,6 +58,7 @@ public const array ROUTES_HTTP = [
 - Input comes from `$this->app->request` (`getString()`, `postString()`, `get()`, `post()`, `json()`, ...).
 - Read a text with `getString()` or `postString()`, never with a cast: A client can send any field as a list, such as `email[]=x`, and `(string)` makes the text `Array` of it. Both methods return the text as it was sent, and null when it is missing or a list. What null leads to is the action's decision, such as `''` through `??`, a field error or a 404.
 - Read an id, a version or a page number with `PositiveInt::parse()` of citomni/http, also from the query or a form: `PositiveInt::parse($this->app->request->post('version'))`. It returns null for everything but an int of at least 1, written as PHP writes it: `0`, `07`, `7abc`, a list and a number above `PHP_INT_MAX` all give null. It reads text only, so check a number in a JSON body with `\is_int($value) && $value > 0`. A number that may be 0, or that has another limit, gets a check of its own, on the text and before the cast.
+- Read a typed date and time with `LocalTime::parse()` of citomni/kernel. It returns the moment, and null for a text that is no time, which becomes a field error. A form that edits a stored moment takes the value of its field from `toInput()`, and gives `parse()` the stored moment as its second argument when it comes back, so that a form that is saved without a change moves no time.
 - `get()` and `post()` return the raw value. They are for a field that is a list, for a strict comparison such as `post('confirm') === '1'`, and for telling a wrong type from a missing field. Check the type before any other use.
 - `PositiveInt` needs citomni/http 1.0.6.2, and `getString()` and `postString()` need 1.0.6.3. The [guide for `composer.json`](../../composer.json.guide.md) says where the package states that.
 
@@ -72,6 +73,7 @@ public const array ROUTES_HTTP = [
 - Changing an existing public or protected method from `void` to `never` is a breaking change of the package's API, because a subclass that overrides it with `void` no longer loads. Leave it `void` when you only align the code, and say so.
 - `jsonStatus()` instead of `json()` when the status must differ from 200; `jsonProblem()` for problem responses.
 - A JSON answer picks the fields it publishes by name. Never pass Repository rows through unchanged: a column added for an HTML page would reach the wire.
+- A moment in a JSON answer states its zone, such as `2026-12-24T07:00:00Z`, as [`Moment::iso()`](../Util/Moment.php) writes it. A template gets the string of the column and shows it with `$dt()`.
 - Error pages: `$this->app->errorHandler->httpError(404, [...])` logs, renders the page and ends the request. It is typed `never`, so no `return;` follows it.
 - A `.json` action answers JSON also when it fails: `jsonProblem()`, not `httpError()`, which gives a browser, curl and a plain `fetch()` an HTML page. A `.txt` action fails with `text(..., $status)`.
 - A page that posts with `fetch()` sends its form as `FormData`, so the fields of `$csrfField()` and `$captchaField()` reach `csrf->verify()` and `captcha->verify()` unchanged, and its action answers JSON.
@@ -87,7 +89,7 @@ public const array ROUTES_HTTP = [
 
 ## Example
 
-[`NoticeController.php`](NoticeController.php): `activeJson()` serves the current notices of the `notices` service as JSON and picks the published fields explicitly, so the wire shape does not follow the Repository row.
+[`NoticeController.php`](NoticeController.php): `activeJson()` serves the current notices of the `notices` service as JSON and picks the published fields explicitly, so the wire shape does not follow the Repository row. Its times go through `Moment::iso()`.
 
 [`NoticeManagementController.php`](NoticeManagementController.php), with every action behind the cfg switch `demo_provider.notices.management_enabled`, which `init()` checks:
 

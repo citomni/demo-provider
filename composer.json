@@ -31,7 +31,7 @@
     "require": {
         "php": "^8.5",
         "ext-mbstring": "*",
-        "citomni/infrastructure": "^1.0.1.2"
+        "citomni/infrastructure": "^1.0.1.8"
     },
     "require-dev": {
         "citomni/testing": "^1.0@dev"
@@ -42,7 +42,7 @@
     },
     "conflict": {
         "citomni/cli": "<1.0.0.9",
-        "citomni/http": "<1.0.6.3"
+        "citomni/http": "<1.0.6.4"
     },
     "autoload": {
         "psr-4": {

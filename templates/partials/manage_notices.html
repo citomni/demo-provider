@@ -40,7 +40,7 @@
 					<td>{{ $notice['text'] }}</td>
 					<td>{{ $txt('level_' . $notice['level'], 'notices', 'citomni/demo-provider', $notice['level']) }}</td>
 					<td>
-						<time datetime="{{ $notice['starts_at'] }}">{{ $dt($notice['starts_at'], $txt('date_pattern', 'notices', 'citomni/demo-provider', 'd MMM y, HH:mm')) }}</time><br>
+						<time datetime="{{ $notice['starts_at'] }}Z">{{ $dt($notice['starts_at'], $txt('date_pattern', 'notices', 'citomni/demo-provider', 'd MMM y, HH:mm')) }}</time><br>
 						{% if ($notice['current']) %}
 							<span class="demoprov-muted">{{ $txt('status_current', 'notices', 'citomni/demo-provider', 'Current') }}</span>
 						{% else %}
@@ -51,7 +51,7 @@
 						{% if ($notice['ends_at'] === null) %}
 							{{ $txt('no_end', 'notices', 'citomni/demo-provider', 'Until ended') }}
 						{% else %}
-							<time datetime="{{ $notice['ends_at'] }}">{{ $dt($notice['ends_at'], $txt('date_pattern', 'notices', 'citomni/demo-provider', 'd MMM y, HH:mm')) }}</time>
+							<time datetime="{{ $notice['ends_at'] }}Z">{{ $dt($notice['ends_at'], $txt('date_pattern', 'notices', 'citomni/demo-provider', 'd MMM y, HH:mm')) }}</time>
 						{% endif %}
 					</td>
 					<td>

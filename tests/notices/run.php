@@ -21,12 +21,12 @@ use CitOmni\DemoProvider\Exception\NoticeConfigException;
 use CitOmni\DemoProvider\Operation\ScheduleNotice;
 use CitOmni\DemoProvider\Policy\SchedulingPolicy;
 use CitOmni\DemoProvider\Repository\NoticeRepository;
-use CitOmni\DemoProvider\Support\LocalTime;
+use CitOmni\DemoProvider\Util\Moment;
 use CitOmni\Testing\TempDir;
 use CitOmni\Testing\TestApp;
 
 /*
- * Isolated suite for site notices: LocalTime, the decisions of SchedulingPolicy,
+ * Isolated suite for site notices: Moment, the decisions of SchedulingPolicy,
  * the cfg checks of the notices service, the argument guards of NoticeRepository,
  * and ScheduleNotice up to the point where it would write.
  *
@@ -63,7 +63,7 @@ skipWithout('citomni/http', 'citomni/kernel');
 failWithout('citomni/testing');
 
 
-/** Timezone of the cases; it has a daylight saving change, which LocalTime must handle. */
+/** Timezone of the app, which is never that of PHP: one or two hours ahead of UTC. */
 const ZONE = 'Europe/Copenhagen';
 
 /** Lead limit of the cases. */
@@ -77,9 +77,9 @@ $testApp = new TestApp(TempDir::create('demo_provider_notices') . '/app', [Regis
 
 
 /**
- * Create a local time in the cases' timezone.
+ * Create a local time in the app's timezone.
  *
- * @param  string  $time  'Y-m-d H:i'.
+ * @param  string  $time  'Y-m-d H:i', or a relative time.
  * @return \DateTimeImmutable
  */
 function at(string $time): \DateTimeImmutable {
@@ -87,34 +87,18 @@ function at(string $time): \DateTimeImmutable {
 }
 
 
-// -- 1. LocalTime ------------------------------------------------
+// -- 1. Moment ---------------------------------------------------
 
-test('LocalTime parses the typed forms as local times in the cfg timezone', function () use ($testApp): void {
-	$time = new LocalTime($testApp->app());
-
-	foreach (['2026-12-24 08:00', '2026-12-24T08:00', '2026-12-24 08:00:00', ' 2026-12-24T08:00:00 '] as $input) {
-		$parsed = $time->parse($input);
-
-		check($parsed !== null, 'Rejected: ' . $input);
-		check($parsed->format(LocalTime::FORMAT) === '2026-12-24 08:00:00', 'Wrong time for ' . $input . ': ' . $parsed->format(LocalTime::FORMAT));
-		check($parsed->getTimezone()->getName() === ZONE, 'Wrong timezone for ' . $input . ': ' . $parsed->getTimezone()->getName());
-	}
+test('Moment::iso() writes a stored moment with the Z of UTC, and null as null', function (): void {
+	check(Moment::iso('2026-12-24 07:00:00') === '2026-12-24T07:00:00Z', 'Got: ' . Moment::iso('2026-12-24 07:00:00'));
+	check(Moment::iso(null) === null, 'null became a time');
 });
 
-test('LocalTime rejects impossible dates, other forms and a local time that does not exist', function () use ($testApp): void {
-	$time = new LocalTime($testApp->app());
-
-	// 02:30 on 29 March 2026 does not exist in Copenhagen: the clocks go from 02:00 to 03:00.
-	foreach (['', '2026-02-30 08:00', '2026-12-24 24:00', '24-12-2026 08:00', '2026-12-24', '2026-12-24 08:00 tomorrow', '2026-03-29 02:30'] as $input) {
-		check($time->parse($input) === null, 'Accepted: ' . $input);
+test('Moment::iso() refuses a text that is no stored moment', function (): void {
+	// PHP reads the first two as now and as midnight, and the last three as a time on another day.
+	foreach (['', '2026-12-24', '2026-12-24T07:00:00Z', '2026-02-30 07:00:00', '2026-12-24 24:00:00', '0000-00-00 00:00:00'] as $text) {
+		throws(\InvalidArgumentException::class, static fn() => Moment::iso($text));
 	}
-});
-
-test('LocalTime::now() uses the cfg timezone and falls back to UTC', function () use ($testApp): void {
-	check((new LocalTime($testApp->app()))->now()->getTimezone()->getName() === ZONE, 'now() ignores locale.timezone');
-
-	// Null takes the timezone away, because the read falls back with ??.
-	check((new LocalTime($testApp->app(['locale' => null])))->now()->getTimezone()->getName() === 'UTC', 'now() without locale.timezone is not UTC');
 });
 
 
@@ -213,21 +197,21 @@ test('NoticeRepository rejects an empty or too long text before it reaches the d
 // The cases use times relative to the real clock, because the Operation reads the clock
 // itself.
 
-test('ScheduleNotice::preflight() reports the notice as it would be stored, in the app timezone', function () use ($testApp): void {
-	$startsAt = (new \DateTimeImmutable('+1 day', new \DateTimeZone('UTC')))->setTime(10, 0);
+test('ScheduleNotice::preflight() reports the notice as it would be stored, with its times in UTC', function () use ($testApp): void {
+	$startsAt = at('tomorrow 10:00');
 	$report = (new ScheduleNotice($testApp->app()))->preflight("  Planned maintenance.  ", NoticeLevel::Warning, $startsAt, $startsAt->modify('+2 hours'));
 
 	check($report['allowed'] === true && $report['reasons'] === [], 'Refused: ' . \implode(', ', $report['reasons']));
 	check($report['notice'] === [
 		'level'     => 'warning',
 		'text'      => 'Planned maintenance.',
-		'starts_at' => $startsAt->setTimezone(new \DateTimeZone(ZONE))->format(LocalTime::FORMAT),
-		'ends_at'   => $startsAt->modify('+2 hours')->setTimezone(new \DateTimeZone(ZONE))->format(LocalTime::FORMAT),
+		'starts_at' => \gmdate('Y-m-d H:i:s', $startsAt->getTimestamp()),
+		'ends_at'   => \gmdate('Y-m-d H:i:s', $startsAt->getTimestamp() + 7200),
 	], 'Wrong notice: ' . \json_encode($report['notice']));
 });
 
 test('ScheduleNotice::preflight() reports the reasons of SchedulingPolicy', function () use ($testApp): void {
-	$now = new \DateTimeImmutable('now', new \DateTimeZone(ZONE));
+	$now = at('now');
 	$report = (new ScheduleNotice($testApp->app()))->preflight('', NoticeLevel::Info, $now, $now->modify('-1 hour'));
 
 	check($report['allowed'] === false, 'A refused notice was allowed');
@@ -236,8 +220,7 @@ test('ScheduleNotice::preflight() reports the reasons of SchedulingPolicy', func
 });
 
 test('ScheduleNotice refuses with the reasons of SchedulingPolicy and writes nothing', function () use ($testApp): void {
-	$now = new \DateTimeImmutable('now', new \DateTimeZone(ZONE));
-	$result = (new ScheduleNotice($testApp->app()))->execute('Text', NoticeLevel::Info, $now->modify('+' . (LEAD_DAYS + 1) . ' days'), null);
+	$result = (new ScheduleNotice($testApp->app()))->execute('Text', NoticeLevel::Info, at('+' . (LEAD_DAYS + 1) . ' days'), null);
 
 	check($result === ['status' => 'refused', 'notice_id' => null, 'reasons' => ['starts_too_late']], 'Got: ' . \json_encode($result));
 });

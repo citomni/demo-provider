@@ -59,7 +59,7 @@ interface FeedSource {
 	 * Return the newest entries of the feed.
 	 *
 	 * @param  int  $limit  Maximum number of entries, at least 1.
-	 * @return list<array{id:string,title:string,published_at:string}>  At most $limit entries, newest first.
+	 * @return list<array{id:string,title:string,published_at:string}>  At most $limit entries, newest first; published_at is 'Y-m-d H:i:s' in UTC.
 	 */
 	public function entries(int $limit): array;
 

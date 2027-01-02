@@ -14,7 +14,7 @@ A Support class is a focused, App-aware helper that is neither a pure Util nor a
 
 ## Contract
 
-- `class Name` in `src/Support/`. A Support suffix is not required when a clearer responsibility name exists, like `LocalTime`.
+- `class Name` in `src/Support/`. A Support suffix is not required when a clearer responsibility name exists, like `LocalTime` in citomni/kernel.
 - Never registered in a service map. Callers write `new Name($this->app)`, or use another direct shape when the responsibility clearly warrants it.
 - It may hold the App, take it at the method boundary, or use another explicit App-aware shape that follows from its responsibility and nearby source.
 
@@ -100,6 +100,4 @@ class ArticleExportWriter {
 
 ## Example
 
-[`LocalTime.php`](LocalTime.php): the current time and the dates and times a person types, in the timezone of cfg `locale.timezone`. Support, not Util, because it reads cfg and the clock. `parse()` accepts a few exact forms, including the one of `<input type="datetime-local">`, and rejects impossible dates and local times that daylight saving skips. The Controller, the Command and the Operation share it, so a typed time means the same everywhere.
-
-Tests: [`tests/notices/run.php`](../../tests/notices/run.php).
+This package has no Support class. Its Controller, its Commands and its Operation use [`LocalTime`](https://github.com/citomni/kernel/blob/main/src/Support/LocalTime.php) of citomni/kernel, which is one: the present time and the times that a person types, in the timezone of cfg `locale.timezone`. Support, not Util, because it reads cfg and the clock. A typed time means the same in every package because all of them leave it to this class, so never write one of your own for it.
